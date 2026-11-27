@@ -62,6 +62,10 @@ veri <- veri |>
 View(veri)
 mean(veri$bdm, na.rm = TRUE)
 
-#bebek ağırlıkları aykırı değerleri var mı 
+#maks-min değerleri 
 head(sort(veri$bwt,decreasing=TRUE),20)
 head(sort(veri$bwt),20)
+head(sort(veri$lwt_kg,decreasing=TRUE),20)
+head(sort(veri$lwt_kg),20)
+head(sort(veri$age,decreasing=TRUE),20)
+head(sort(veri$age),20)
