@@ -2,7 +2,7 @@ veri<- MASS::birthwt
 
 View(veri)
 dim(veri)
-
+sum(veri)
 
 veri <- MASS::birthwt |>
   dplyr::select(bwt, lwt, smoke, race, low) |>
@@ -20,8 +20,7 @@ dim(veri)
 colSums(is.na(veri))
 table(veri$smoke)
 
-
-
+##Commit denemesi 27 11 26
 
 
 
@@ -42,4 +41,5 @@ ortalama_agirlik(veri$bwt[veri$smoke == "İçmiyor"])
 
 # İkinci kullanım: Sigara içen annelerin bebekleri
 ortalama_agirlik(veri$bwt[veri$smoke == "İçiyor"])
+
 
