@@ -44,3 +44,11 @@ mean(veri$lwt_kg)
 ## Degisken: bdm (baby divided by mother)
 (mean(veri$bwt)/1000)/mean(veri$lwt_kg)*10
 
+
+veri <- veri |>
+  dplyr::mutate(
+    bdm = ((bwt / 1000) / lwt_kg) * 10
+  )
+
+View(veri)
+mean(veri$bdm, na.rm = TRUE)
