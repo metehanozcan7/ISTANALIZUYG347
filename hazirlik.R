@@ -5,10 +5,8 @@ a<- c(7,3,4,5)
 
 View(veri)
 dim(veri)
-sum(veri)
 
 veri <- MASS::birthwt |>
-  dplyr::select(bwt, lwt, smoke, race, low) |>
   dplyr::mutate(
     smoke = factor(smoke, levels = c(0, 1),
                    labels = c("İçmiyor", "İçiyor")),
@@ -22,9 +20,6 @@ veri <- MASS::birthwt |>
 dim(veri)
 colSums(is.na(veri))
 table(veri$smoke)
-
-##Commit denemesi 27 11 26
-
 
 
 ortalama_agirlik <- function(agirliklar) {
