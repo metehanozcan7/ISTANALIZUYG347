@@ -36,4 +36,11 @@ ortalama_agirlik(veri$bwt[veri$smoke == "İçmiyor"])
 # İkinci kullanım: Sigara içen annelerin bebekleri
 ortalama_agirlik(veri$bwt[veri$smoke == "İçiyor"])
 
+## Bebek ve annelerin kiloları oranları için ortalamalar
+mean(veri$bwt)
+mean(veri$lwt_kg)
+
+##Bebek ağırlığı ve anne ağırlığı oranı değişkeni için gereken dönüştürmeler 
+## Degisken: bdm (baby divided by mother)
+(mean(veri$bwt)/1000)/mean(veri$lwt_kg)*10
 
