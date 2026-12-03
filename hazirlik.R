@@ -21,6 +21,13 @@ veri <- MASS::birthwt |>
       labels = c("Beyaz", "Siyah", "Diğer")
     ),
     
+    low = factor(
+      low,
+      levels = c(0, 1),
+      labels = c("2500 g ve üzeri", "2500 g altı")
+    ),
+    
+    
     lwt_kg = lwt * 0.45359237,
     
     bdm = ((bwt / 1000) / lwt_kg) * 10,
@@ -45,7 +52,7 @@ veri <- MASS::birthwt |>
       ordered_result = TRUE
     )
   ) |>
-  dplyr::select(-low) |>
+  
   dplyr::relocate(bwt_grup, .before = 1)
 
 View(veri)
@@ -90,3 +97,66 @@ head(sort(veri$lwt_kg,decreasing=TRUE),20)
 head(sort(veri$lwt_kg),20)
 head(sort(veri$age,decreasing=TRUE),20)
 head(sort(veri$age),20)
+
+veri <- veri |>
+  dplyr::mutate(
+    risk_etmeni_sayisi =
+      as.integer(smoke == "İçiyor") +
+      as.integer(ht == 1) +
+      as.integer(ui == 1) +
+      as.integer(ptl > 0)
+  )
+veri <- veri |>
+  dplyr::mutate(
+    ht = factor(
+      ht,
+      levels = c(0, 1),
+      labels = c("Yok", "Var")
+    ),
+    ui = factor(
+      ui,
+      levels = c(0, 1),
+      labels = c("Yok", "Var")
+    )
+  )
+View(dplyr::select(
+  veri, smoke, ht, ui, ptl, risk_etmeni_sayisi
+))
+
+table(factor(veri$risk_etmeni_sayisi, levels = 0:4))
+
+ozet <- veri |>
+  dplyr::group_by(risk_etmeni_sayisi) |>
+  dplyr::summarise(
+    ortalama_bwt = mean(bwt),
+    bebek_sayisi = dplyr::n(),
+    .groups = "drop"
+  )
+
+ggplot2::ggplot(
+  ozet,
+  ggplot2::aes(x = risk_etmeni_sayisi, y = ortalama_bwt)
+) +
+  ggplot2::geom_line(color = "steelblue", linewidth = 1) +
+  ggplot2::geom_point(color = "steelblue", size = 3) +
+  ggplot2::geom_text(
+    ggplot2::aes(label = paste0("n = ", bebek_sayisi)),
+    vjust = -1,
+    size = 4
+  ) +
+  ggplot2::scale_x_continuous(
+    breaks = sort(unique(ozet$risk_etmeni_sayisi))
+  ) +
+  ggplot2::scale_y_continuous(
+    expand = ggplot2::expansion(mult = c(0.1, 0.2))
+  ) +
+  ggplot2::labs(
+    title = "Risk etmeni sayısına göre ortalama doğum ağırlığı",
+    x = "Risk etmeni sayısı",
+    y = "Ortalama doğum ağırlığı (gram)"
+  ) +
+  ggplot2::theme_minimal()
+
+table(veri$ht)
+table(veri$ui)
+table(factor(veri$risk_etmeni_sayisi, levels = 0:4))
