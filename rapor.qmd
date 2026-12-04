@@ -1,9 +1,10 @@
 ---
 title: "BAŞLIK: Verinizi ve Sorunuzu Anlatan Bir Başlık"
-subtitle: "İST347 Dönem Ödevi — Grup NN"
+subtitle: "İST347 Dönem Ödevi — Grup_01"
 author:
-  - "Ad Soyad (Öğrenci No)"
-  - "Ad Soyad (Öğrenci No)"
+  - "Sarp Sağıcı (2240329042)"
+  - "Metehan Özcan (2240329011)"
+  - "Çağrı Orkun Okatan(2210329094)"
 date: today
 date-format: "D MMMM YYYY"
 lang: tr
@@ -43,19 +44,31 @@ YÖNERGE NOTLARI
 
 <!-- Verinin kaynağı, birimi, gözlem ve değişken sayısı. Sayılar satır içi kodla. -->
 
-Bu çalışmada ... verisi kullanılmıştır. Veri `r nrow(veri)` gözlem ve `r ncol(veri)` değişkenden oluşmaktadır.
+Veri kümemiz ABD’de Baystate Tıp Merkezi’nde (Springfield, 1986) doğan bebeklerin doğum ağırlığı ve annelerine ait risk etmenlerni içermektedir.
+Veri `r nrow(ham_veri)` gözlem ve `r ncol(ham_veri)` değişkenden oluşmaktadır.
+Çalışmada ek olarak `r sum(c("lwt_kg", "bdm", "bwt_grup", "risk_etmeni_sayisi") %in% names(veri))` türetilmiş değişken kullanılmıştır.
 
 <!-- Kullanılan değişkenlerin tablosu: ad, anlam, birim, tür -->
 
 | Değişken | Anlamı | Birim | Tür |
 |----------|--------|-------|-----|
-| `...` | ... | ... | Sayısal / Faktör |
+| `bwt` | Bebeğin doğum ağırlığı | gram | Sayısal |
+| `lwt_kg` | Annenin hamilelik öncesi son ağırlığı (`lwt` lbs'den dönüştürüldü) | kg | Sayısal |
+| `age` | Annenin yaşı | yıl | Sayısal |
+| `smoke` | Annenin gebelikte sigara içme durumu | İçmiyor / İçiyor | Faktör |
+| `race` | Annenin ırkı | Beyaz / Siyah / Diğer | Faktör |
+| `low` | Bebeğin 2500 g altında doğup doğmadığı | 2500 g ve üzeri / 2500 g altı | Faktör |
+| `ht` | Annede hipertansiyon öyküsü | Yok / Var | Faktör |
+| `ui` | Annede rahim hassasiyeti | Yok / Var | Faktör |
+| `ptl` | Önceki erken doğum sayısı | adet | Sayısal |
+| `bdm` | Bebek ağırlığı / anne ağırlığı × 10 | oran | Sayısal |
+| `risk_etmeni_sayisi` | Sigara, hipertansiyon, rahim hassasiyeti ve erken doğum öyküsünden kaçının bulunduğu | adet (0–4) | Sayısal |
 
 : Kullanılan değişkenler {#tbl-degiskenler}
 
 **Araştırma soruları**
 
-1. ...
+1. Gebelikte sigara içen ve içmeyen annelerin bebeklerinin doğum ağırlıkları arasında fark var mı?
 2. ...
 3. ...
 
@@ -63,6 +76,14 @@ Bu çalışmada ... verisi kullanılmıştır. Veri `r nrow(veri)` gözlem ve `r
 
 <!-- hazirlik.R dosyasında ne yaptığınızı açıklayın: seçilen değişkenler,
      faktör dönüşümleri, türetilen değişken(ler), eksik veri kararı ve gerekçesi. -->
+
+**Değişken seçimi.** Değişken tablosundaki değişkenler seçilmiştir. ftv (doktor ziyaret sayısı) değişkenini analize (?niye) dışarda bıraktık.[Hangi değişkenleri seçtiniz? Hangisini ve neden dışarıda bıraktınız (`ftv`)? Yeniden adlandırma yaptınız mı?]
+
+**Faktör dönüşümleri.** [Hangi sayı kodlu değişkenleri etiketli faktöre çevirdiniz ve etiketler neler? Sıralı olan değişken hangisi, düzey sırası neye göre?]
+
+**Türetilen değişkenler.** [`lwt_kg`, `bdm`, `bwt_grup`, `risk_etmeni_sayisi`: her birini nasıl hesapladınız ve hangi analiz için gerekli?]
+
+**Eksik değerler.** [Aşağıdaki çıktıya bakın: eksik değer var mı? Varsa ne yaptınız ve neden?]
 
 ```{r}
 #| label: eksik-degerler
