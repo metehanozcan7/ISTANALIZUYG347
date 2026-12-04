@@ -607,6 +607,200 @@ c(SKT = SKT, SKG = SKG, SKH = SKH, F = F_ist, p = p_deger, eta2 = eta2)
 # aov() ile doğrulama (iki grupta F = t^2 olur)
 summary(aov(bwt ~ smoke, data = veri_temiz))
 
+#bebek ağırlıkları ırka göre değişiyor mu ?
+
+# 1) Irk gruplarına göre betimsel özet
+ozet_irk <- veri_temiz |>
+  dplyr::group_by(race) |>
+  dplyr::summarise(
+    n = dplyr::n(),
+    ortalama = round(mean(bwt), 1),
+    ss = round(sd(bwt), 1),
+    ortanca = round(median(bwt), 1),
+    cag = round(IQR(bwt), 1),
+    .groups = "drop"
+  )
+
+ozet_irk
+
+# 2) Tek yönlü ANOVA ve Etki Büyüklüğü (Eta-kare)
+model_irk <- aov(bwt ~ race, data = veri_temiz)
+summary(model_irk)
+
+anova_tablo <- summary(model_irk)[[1]]
+eta2_irk <- anova_tablo$`Sum Sq`[1] / sum(anova_tablo$`Sum Sq`)
+round(eta2_irk, 4)
+
+# 3) Varsayım Kontrolleri
+# Artık grafikleri (4 tanı grafiği)
+par(mfrow = c(2, 2))
+plot(model_irk)
+par(mfrow = c(1, 1))
+
+# Artıkların normallik testi (Shapiro-Wilk)
+shapiro.test(residuals(model_irk))
+
+# Varyans homojenliği testleri
+bartlett.test(bwt ~ race, data = veri_temiz)
+# car paketi kuruluysa Levene testi (yönergede özellikle isteniyor):
+# car::leveneTest(bwt ~ race, data = veri_temiz)
+
+# 4) Varyanslar homojen değilse: Welch ANOVA
+oneway.test(bwt ~ race, data = veri_temiz)
+
+# 5) Post-hoc (Çoklu Karşılaştırmalar)
+# Parametrik (varyanslar eşitse): Tukey HSD
+tukey_irk <- TukeyHSD(model_irk)
+tukey_irk
+
+# Tukey güven aralıkları grafiği
+par(mar = c(5, 8, 3, 2))
+plot(tukey_irk, las = 1)
+par(mar = c(5, 4, 4, 2) + 0.1)
+
+# Varyanslar eşit değilse: Holm düzeltmeli ikili Welch t-testi
+pairwise.t.test(veri_temiz$bwt, veri_temiz$race, p.adjust.method = "holm", pool.sd = FALSE)
+
+# 6) Parametrik Olmayan Karşılık: Kruskal-Wallis ve İkili Karşılaştırma
+kruskal.test(bwt ~ race, data = veri_temiz)
+pairwise.wilcox.test(veri_temiz$bwt, veri_temiz$race, p.adjust.method = "holm", exact = FALSE)
+# rstatix veya FSA paketi varsa Dunn testi de kullanılabilir:
+# rstatix::dunn_test(veri_temiz, bwt ~ race, p.adjust.method = "holm")
+
+df_plot_irk <- veri_temiz |>
+  dplyr::arrange(race, bwt) |>
+  dplyr::mutate(
+    sira = dplyr::row_number(),
+    genel_ort = mean(bwt)
+  ) |>
+  dplyr::group_by(race) |>
+  dplyr::mutate(grup_ort = mean(bwt)) |>
+  dplyr::ungroup()
+
+df_uzun_irk <- dplyr::bind_rows(
+  df_plot_irk |> dplyr::mutate(panel = "Toplam: SKT (Genel ortalamadan sapmalar)", hedef = genel_ort),
+  df_plot_irk |> dplyr::mutate(panel = "Gruplar içi: SKH (Grup ortalamasından sapmalar)", hedef = grup_ort)
+) |>
+  dplyr::mutate(panel = factor(panel, levels = c(
+    "Toplam: SKT (Genel ortalamadan sapmalar)",
+    "Gruplar içi: SKH (Grup ortalamasından sapmalar)"
+  )))
+
+ggplot2::ggplot(df_uzun_irk, ggplot2::aes(x = sira, y = bwt, color = race)) +
+  ggplot2::geom_segment(
+    ggplot2::aes(xend = sira, y = hedef, yend = bwt),
+    alpha = 0.45, linewidth = 0.4
+  ) +
+  ggplot2::geom_point(size = 1.1, alpha = 0.8) +
+  ggplot2::geom_line(ggplot2::aes(y = hedef, group = interaction(panel, race)), linewidth = 0.9) +
+  ggplot2::facet_wrap(~ panel, ncol = 1) +
+  ggplot2::scale_color_manual(values = c("Beyaz" = "#4E79A7", "Siyah" = "#E15759", "Diğer" = "#59A14F")) +
+  ggplot2::labs(
+    title = "Irk Gruplarına Göre Gruplandırmanın Etkisi (SKT vs SKH)",
+    x = "Gözlem sırası (ırk grubuna ve ağırlığa göre sıralı)",
+    y = "Doğum ağırlığı (gram)",
+    color = "Annenin Irkı"
+  ) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(legend.position = "bottom")
+
+genel_ort <- mean(veri_temiz$bwt)
+
+ggplot2::ggplot(veri_temiz, ggplot2::aes(x = race, y = bwt, color = race)) +
+  ggplot2::geom_hline(yintercept = genel_ort, linetype = "dashed", color = "black", linewidth = 0.8) +
+  ggplot2::geom_jitter(width = 0.18, alpha = 0.4, size = 1.8) +
+  ggplot2::stat_summary(
+    fun.data = ggplot2::mean_cl_normal,
+    geom = "pointrange",
+    color = "black",
+    size = 0.7,
+    linewidth = 0.9
+  ) +
+  ggplot2::annotate(
+    "text", x = 3.4, y = genel_ort + 120,
+    label = paste0("Genel ort: ", round(genel_ort, 0), " g"),
+    size = 3.5, hjust = 1
+  ) +
+  ggplot2::scale_color_manual(values = c("Beyaz" = "#4E79A7", "Siyah" = "#E15759", "Diğer" = "#59A14F")) +
+  ggplot2::labs(
+    title = "Irk Gruplarının Genel Ortalamadan Ayrışması ve %95 GA",
+    subtitle = "Kesikli çizgi genel ortalamayı, siyah noktalar ve çubuklar grup ortalaması ± %95 GA'yı gösterir",
+    x = "Annenin Irkı",
+    y = "Doğum ağırlığı (gram)"
+  ) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(legend.position = "none")
+
+# Gruplara göre özet
+veri_temiz |>
+  dplyr::group_by(race) |>
+  dplyr::summarise(
+    n = dplyr::n(),
+    ortalama = round(mean(bwt), 1),
+    ss = round(sd(bwt), 1),
+    ortanca = round(median(bwt), 1),
+    cag = round(IQR(bwt), 1),
+    .groups = "drop"
+  )
+
+# Elle SKT, SKG, SKH, F, p ve eta-kare
+y <- veri_temiz$bwt
+g <- veri_temiz$race
+
+k <- nlevels(g)
+n <- length(y)
+grup_ort <- tapply(y, g, mean)
+grup_n <- tapply(y, g, length)
+
+SKT <- sum((y - mean(y))^2)
+SKG <- sum(grup_n * (grup_ort - mean(y))^2)
+SKH <- sum((y - grup_ort[g])^2)
+
+F_ist <- (SKG / (k - 1)) / (SKH / (n - k))
+p_deger <- 1 - pf(F_ist, k - 1, n - k)
+eta2 <- SKG / SKT
+
+c(SKT = SKT, SKG = SKG, SKH = SKH, F = F_ist, p = p_deger, eta2 = eta2)
+
+# aov() ile doğrulama
+model_irk <- aov(bwt ~ race, data = veri_temiz)
+summary(model_irk)
+
+# 1) Artık grafikleri (4 tanı grafiği)
+par(mfrow = c(2, 2))
+plot(model_irk)
+par(mfrow = c(1, 1))
+
+# 2) Artıkların normallik testi (Shapiro-Wilk)
+shapiro.test(residuals(model_irk))
+
+# 3) Varyans homojenliği testleri
+bartlett.test(bwt ~ race, data = veri_temiz)
+# car paketi kuruluysa:
+# car::leveneTest(bwt ~ race, data = veri_temiz)
+
+# 4) Varyanslar homojen değilse: Welch ANOVA
+oneway.test(bwt ~ race, data = veri_temiz)
+
+# 5) Çoklu karşılaştırmalar (Hangi ırklar birbirinden farklı?)
+# Varyanslar eşitse: Tukey HSD
+tukey_irk <- TukeyHSD(model_irk)
+tukey_irk
+
+par(mar = c(5, 8, 3, 2))
+plot(tukey_irk, las = 1)
+par(mar = c(5, 4, 4, 2) + 0.1)
+
+# Varyanslar eşit değilse: Holm düzeltmeli ikili Welch t-testi
+pairwise.t.test(veri_temiz$bwt, veri_temiz$race, p.adjust.method = "holm", pool.sd = FALSE)
+
+# 6) Parametrik olmayan karşılık: Kruskal-Wallis ve ikili karşılaştırma
+kruskal.test(bwt ~ race, data = veri_temiz)
+pairwise.wilcox.test(veri_temiz$bwt, veri_temiz$race, p.adjust.method = "holm", exact = FALSE)
+
+
+
+
 
 #with(veri, cohen_d(bwt[smoke == "İçmiyor"], bwt[smoke == "İçiyor"]))
 
