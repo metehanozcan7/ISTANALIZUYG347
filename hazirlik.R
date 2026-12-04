@@ -410,9 +410,199 @@ karsilastirma_log <- data.frame(
 View(karsilastirma_log)
 
 
+#Bebek ağırlıkları için aykırı değer testi 
+
+# 1) Tukey kuralı (mevcut aykiri_bul fonksiyonuyla)
+aykiri_bwt_satir <- aykiri_bul(veri$bwt)
+
+# Alt ve üst Tukey sınırları
+q_bwt <- quantile(veri$bwt, c(0.25, 0.75))
+cag_bwt <- q_bwt[2] - q_bwt[1]
+alt_sinir_bwt <- q_bwt[1] - 1.5 * cag_bwt
+ust_sinir_bwt <- q_bwt[2] + 1.5 * cag_bwt
+
+c(alt_sinir = alt_sinir_bwt, ust_sinir = ust_sinir_bwt)
+
+# İşaretlenen satırı inceleme (709 g olan bebek)
+veri[aykiri_bwt_satir, ]
+
+# 2) Z-değeri (|z| > 3 kontrolü) ile doğrulama
+z_bwt <- as.numeric(scale(veri$bwt))
+which(abs(z_bwt) > 3)
+z_bwt[aykiri_bwt_satir] # Yaklaşık -3.07 çıkar (|z| > 3)
+
+#aykırı değerlerin çıkartıldığı temiz veri 
+
+aykiri_bwt <- aykiri_bul(veri$bwt)
+aykiri_log_lwt <- aykiri_bul(veri$log_lwt_kg)
+
+cikarilacak_ortak <- union(aykiri_bwt, aykiri_log_lwt)
+
+length(cikarilacak_ortak)
+veri[cikarilacak_ortak, c("bwt", "lwt_kg", "log_lwt_kg", "bdm")]
+
+veri_temiz <- veri[-cikarilacak_ortak, ]
+
+karsilastirma_ortak <- data.frame(
+  durum = c("Tüm gözlemler", "bwt ve log_lwt_kg aykırıları çıkarılmış"),
+  gozlem_sayisi = c(nrow(veri), nrow(veri_temiz)),
+  ortalama_bwt = c(mean(veri$bwt), mean(veri_temiz$bwt)),
+  ss_bwt = c(sd(veri$bwt), sd(veri_temiz$bwt)),
+  ortalama_lwt = c(mean(veri$lwt_kg), mean(veri_temiz$lwt_kg)),
+  korelasyon = c(
+    cor(veri$log_lwt_kg, veri$bwt),
+    cor(veri_temiz$log_lwt_kg, veri_temiz$bwt)
+  )
+)
+
+View(karsilastirma_ortak)
+View(veri_temiz)
+
+# 1. GRUPLARA GÖRE BETİMSEL ÖZET
+ozet_sigara <- veri_temiz |>
+  dplyr::group_by(smoke) |>
+  dplyr::summarise(
+    n = dplyr::n(),
+    ortalama = round(mean(bwt), 1),
+    ss = round(sd(bwt), 1),
+    ortanca = round(median(bwt), 1),
+    cag = round(IQR(bwt), 1),
+    min = min(bwt),
+    maks = max(bwt),
+    .groups = "drop"
+  )
+
+ozet_sigara
 
 
+# 2. GRAFİKLER
+# A) Sigara kullanımına göre doğum ağırlığı (Kutu + noktalar + ortalama)
+ggplot2::ggplot(veri_temiz, ggplot2::aes(x = smoke, y = bwt, fill = smoke)) +
+  ggplot2::geom_boxplot(alpha = 0.75, width = 0.5, outlier.color = "red") +
+  ggplot2::geom_jitter(width = 0.12, alpha = 0.35, color = "gray25") +
+  ggplot2::stat_summary(fun = mean, geom = "point", shape = 18, size = 3.5, color = "black") +
+  ggplot2::scale_fill_manual(values = c("İçmiyor" = "#4E79A7", "İçiyor" = "#E15759")) +
+  ggplot2::labs(
+    title = "Sigara Kullanımına Göre Doğum Ağırlığı",
+    x = "Hamilelikte Sigara Kullanımı",
+    y = "Doğum Ağırlığı (gram)"
+  ) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(legend.position = "none")
+
+# B) Sigara kullanımı x Düşük doğum ağırlığı (< 2500 g) oranları
+ggplot2::ggplot(veri_temiz, ggplot2::aes(x = smoke, fill = low)) +
+  ggplot2::geom_bar(position = "fill", width = 0.55) +
+  ggplot2::scale_y_continuous(labels = scales::percent) +
+  ggplot2::scale_fill_manual(values = c("2500 g ve üzeri" = "#59A14F", "2500 g altı" = "#E15759")) +
+  ggplot2::labs(
+    title = "Sigara Kullanımına Göre Düşük Doğum Ağırlığı Oranları",
+    x = "Hamilelikte Sigara Kullanımı",
+    y = "Yüzde (%)",
+    fill = "Doğum Ağırlığı"
+  ) +
+  ggplot2::theme_minimal()
+
+# C) Gruplara göre Normal Q-Q grafiği (Normallik kontrolü)
+ggplot2::ggplot(veri_temiz, ggplot2::aes(sample = bwt)) +
+  ggplot2::stat_qq(color = "#4E79A7") +
+  ggplot2::stat_qq_line(color = "darkred", linewidth = 0.8) +
+  ggplot2::facet_wrap(~ smoke) +
+  ggplot2::labs(
+    title = "Gruplara Göre Doğum Ağırlığı Normal Q-Q Grafiği",
+    x = "Teorik Kantiller",
+    y = "Örneklem Kantilleri (gram)"
+  ) +
+  ggplot2::theme_minimal()
 
 
+# 3. VARSAYIM TESTLERİ (Normallik ve Varyans Homojenliği)
+# Shapiro-Wilk normallik testi
+veri_temiz |>
+  dplyr::group_by(smoke) |>
+  dplyr::summarise(
+    W = shapiro.test(bwt)$statistic,
+    p_degeri = shapiro.test(bwt)$p.value,
+    .groups = "drop"
+  )
 
+# Varyans homojenliği testi (F-testi)
+var.test(bwt ~ smoke, data = veri_temiz)
+
+
+# 4. İKİ GRUP KARŞILAŞTIRMA TESTLERİ VE ETKİ BÜYÜKLÜĞÜ
+# Welch t-testi (parametrik)
+t.test(bwt ~ smoke, data = veri_temiz, var.equal = FALSE)
+
+# Mann-Whitney U testi (parametrik olmayan)
+wilcox.test(bwt ~ smoke, data = veri_temiz, conf.int = TRUE)
+
+# Cohen'in d'si
+g1 <- veri_temiz$bwt[veri_temiz$smoke == "İçmiyor"]
+g2 <- veri_temiz$bwt[veri_temiz$smoke == "İçiyor"]
+
+s_havuz <- sqrt(((length(g1) - 1) * var(g1) + (length(g2) - 1) * var(g2)) / (length(g1) + length(g2) - 2))
+cohen_d <- (mean(g1) - mean(g2)) / s_havuz
+round(cohen_d, 3)
+
+
+# 5. KATEGORİK ANALİZ (smoke x low)
+capraz_tablo <- table(veri_temiz$smoke, veri_temiz$low)
+capraz_tablo
+round(prop.table(capraz_tablo, margin = 1) * 100, 1)
+
+# Ki-kare testi ve beklenen frekanslar
+ki_kare <- chisq.test(capraz_tablo)
+ki_kare
+ki_kare$expected
+
+# Fisher kesin testi
+fisher.test(capraz_tablo)
+
+# Cramér'in V'si
+cramer_v <- sqrt(as.numeric(ki_kare$statistic) / (sum(capraz_tablo) * (min(dim(capraz_tablo)) - 1)))
+round(cramer_v, 3)
+
+
+genel_ort <- mean(veri_temiz$bwt)
+
+ggplot2::ggplot(veri_temiz, ggplot2::aes(x = smoke, y = bwt, color = smoke)) +
+  ggplot2::geom_hline(yintercept = genel_ort, linetype = "dashed", color = "black", linewidth = 0.8) +
+  ggplot2::geom_jitter(width = 0.18, alpha = 0.4, size = 1.8) +
+  ggplot2::stat_summary(fun = mean, geom = "crossbar", width = 0.4, linewidth = 0.7, color = "black") +
+  ggplot2::annotate(
+    "text", x = 2.4, y = genel_ort + 120,
+    label = paste0("Genel ort: ", round(genel_ort, 0), " g"),
+    size = 3.5, hjust = 1
+  ) +
+  ggplot2::scale_color_manual(values = c("İçmiyor" = "#4E79A7", "İçiyor" = "#E15759")) +
+  ggplot2::labs(
+    title = "Sigara Kullanımına Göre Grupların Genel Ortalamadan Ayrışması",
+    subtitle = "Kesikli çizgi genel ortalamayı, kalın yatay çizgiler grup ortalamalarını gösterir",
+    x = "Hamilelikte Sigara Kullanımı",
+    y = "Doğum ağırlığı (gram)"
+  ) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(legend.position = "none")
+
+y <- veri_temiz$bwt
+g <- veri_temiz$smoke
+
+k <- nlevels(g)
+n <- length(y)
+grup_ort <- tapply(y, g, mean)
+grup_n <- tapply(y, g, length)
+
+SKT <- sum((y - mean(y))^2)
+SKG <- sum(grup_n * (grup_ort - mean(y))^2)
+SKH <- sum((y - grup_ort[g])^2)
+
+F_ist <- (SKG / (k - 1)) / (SKH / (n - k))
+p_deger <- 1 - pf(F_ist, k - 1, n - k)
+eta2 <- SKG / SKT
+
+c(SKT = SKT, SKG = SKG, SKH = SKH, F = F_ist, p = p_deger, eta2 = eta2)
+
+# aov() ile doğrulama (iki grupta F = t^2 olur)
+summary(aov(bwt ~ smoke, data = veri_temiz))
 
