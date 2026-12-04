@@ -7,7 +7,13 @@
 #kendi atatığımız değişkenler bdm= (bebek ağırlığı / anne ağırlığı)*10 (sayı değerleri küçük olduğu için 10 ile çarptık)
 #
 
-veri <- MASS::birthwt |>
+library(dplyr)
+library(ggplot2)
+
+ham_veri <- MASS::birthwt
+
+veri <- ham_veri |>
+  dplyr::select(low, age, lwt, race, smoke, ptl, ht, ui, bwt) |>
   dplyr::mutate(
     smoke = factor(
       smoke,
@@ -26,7 +32,6 @@ veri <- MASS::birthwt |>
       levels = c(0, 1),
       labels = c("2500 g ve üzeri", "2500 g altı")
     ),
-    
     
     lwt_kg = lwt * 0.45359237,
     
@@ -52,7 +57,6 @@ veri <- MASS::birthwt |>
       ordered_result = TRUE
     )
   ) |>
-  
   dplyr::relocate(bwt_grup, .before = 1)
 
 View(veri)
@@ -162,15 +166,12 @@ table(veri$ui)
 table(factor(veri$risk_etmeni_sayisi, levels = 0:4))
 
 
-
-
-
-# Tukey kuralıyla aykırı değer adaylarının satırlarını bul
-aykiri_bul <- function(x) {
-  q <- quantile(x, c(0.25, 0.75))
-  cag <- q[2] - q[1]
-  
-  which(x < q[1] - 1.5 * cag | x > q[2] + 1.5 * cag)
+##İki bağımsız örneklem karşılaştırması için t testi
+cohen_d <- function(x, y) {
+  if (!is.numeric(x) || !is.numeric(y)) stop("x ve y sayısal olmalıdır.")
+  n1 <- length(x); n2 <- length(y)
+  sp <- sqrt(((n1 - 1) * var(x) + (n2 - 1) * var(y)) / (n1 + n2 - 2))
+  (mean(x) - mean(y)) / sp
 }
 
 # Anne yaşı veya doğum ağırlığında işaretlenen satırlar
@@ -605,4 +606,7 @@ c(SKT = SKT, SKG = SKG, SKH = SKH, F = F_ist, p = p_deger, eta2 = eta2)
 
 # aov() ile doğrulama (iki grupta F = t^2 olur)
 summary(aov(bwt ~ smoke, data = veri_temiz))
+
+
+#with(veri, cohen_d(bwt[smoke == "İçmiyor"], bwt[smoke == "İçiyor"]))
 
