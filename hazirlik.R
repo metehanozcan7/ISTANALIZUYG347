@@ -607,7 +607,7 @@ c(SKT = SKT, SKG = SKG, SKH = SKH, F = F_ist, p = p_deger, eta2 = eta2)
 # aov() ile doğrulama (iki grupta F = t^2 olur)
 summary(aov(bwt ~ smoke, data = veri_temiz))
 
-#bebek ağırlıkları ırka göre değişiyor mu ?
+###bebek ağırlıkları ırka göre değişiyor mu ?###
 
 # 1) Irk gruplarına göre betimsel özet
 ozet_irk <- veri_temiz |>
