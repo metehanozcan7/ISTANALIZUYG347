@@ -53,6 +53,89 @@ degisken_tablosu <- data.frame(
 
 View(degisken_tablosu)
 
+# Sayısal değişkenlerin betimsel istatistikleri
+sayisal_degiskenler <- c("bwt", "lwt_kg", "age")
+
+betimsel_tablo <- do.call(
+  rbind,
+  lapply(sayisal_degiskenler, function(ad) {
+    x <- veri[[ad]]
+    
+    # Çarpıklık moment katsayısı
+    ikinci_moment <- mean((x - mean(x))^2)
+    
+    carpiklik <- if (ikinci_moment == 0) {
+      NA_real_
+    } else {
+      mean((x - mean(x))^3) / ikinci_moment^(3 / 2)
+    }
+    
+    data.frame(
+      degisken = ad,
+      gozlem_sayisi = length(x),
+      ortalama = mean(x),
+      standart_sapma = sd(x),
+      ortanca = median(x),
+      cag = IQR(x),
+      minimum = min(x),
+      maksimum = max(x),
+      carpiklik = carpiklik
+    )
+  })
+)
+
+# Sayısal sonuçları iki ondalık basamakla göster
+betimsel_tablo <- betimsel_tablo |>
+  dplyr::mutate(
+    dplyr::across(
+      where(is.numeric),
+      function(x) round(x, 2)
+    )
+  )
+
+View(betimsel_tablo)
+
+
+# Sigara gruplarına göre doğum ağırlığının özeti
+ozet_sigara <- veri |>
+  dplyr::group_by(smoke) |>
+  dplyr::summarise(
+    bebek_sayisi = dplyr::n(),
+    ortalama = mean(bwt),
+    standart_sapma = sd(bwt),
+    ortanca = median(bwt),
+    cag = IQR(bwt),
+    minimum = min(bwt),
+    maksimum = max(bwt),
+    .groups = "drop"
+  ) |>
+  dplyr::mutate(
+    dplyr::across(
+      where(is.numeric),
+      function(x) round(x, 2)
+    )
+  )
+
+View(ozet_sigara)
+
+# Ödevde istenen başlıklı tablo
+knitr::kable(
+  ozet_sigara,
+  caption = "Gebelikte sigara kullanımına göre doğum ağırlığı özeti",
+  col.names = c(
+    "Sigara kullanımı", "Bebek sayısı", "Ortalama",
+    "Standart sapma", "Ortanca", "ÇAG", "Minimum", "Maksimum"
+  ),
+  digits = 2
+)
+
+
+
+
+
+
+
+
 
 
 
@@ -314,3 +397,4 @@ karsilastirma_log <- data.frame(
 )
 
 print(karsilastirma_log)
+
