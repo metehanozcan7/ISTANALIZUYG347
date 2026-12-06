@@ -1,5 +1,61 @@
 source("hazirlik.R")
 
+# Kullanılan değişkenlerin açıklama tablosu
+degisken_tablosu <- data.frame(
+  degisken = c(
+    "bwt", "lwt", "lwt_kg", "age", "race",
+    "smoke", "low", "ptl", "ht", "ui", "ftv",
+    "bdm", "bwt_grup", "risk_etmeni_sayisi", "log_lwt_kg"
+  ),
+  
+  anlam = c(
+    "Bebeğin doğum ağırlığı",
+    "Annenin son adet dönemindeki ağırlığı",
+    "Annenin son adet dönemindeki ağırlığının kilogram karşılığı",
+    "Annenin yaşı",
+    "Annenin ırk kategorisi",
+    "Gebelikte sigara kullanımı",
+    "Doğum ağırlığının 2500 gramın altında olma durumu",
+    "Önceki erken doğum sayısı",
+    "Hipertansiyon öyküsü",
+    "Rahim irritabilitesi varlığı",
+    "Gebeliğin ilk üç ayındaki doktor ziyareti sayısı",
+    "(Bebek ağırlığı kg / anne ağırlığı kg) × 10",
+    "Doğum ağırlığının belirlenen aralıklara ayrılmış grubu",
+    "Sigara, hipertansiyon, rahim irritabilitesi ve önceki erken doğum öyküsünün sayısı",
+    "Kilogram cinsinden anne ağırlığının doğal logaritması"
+  ),
+  
+  birim = c(
+    "Gram", "Libre", "Kilogram", "Yıl", "—",
+    "—", "—", "Adet", "—", "—", "Adet",
+    "Birimsiz", "Gram aralıkları", "Adet (0–4)", "ln(ağırlık / 1 kg)"
+  ),
+  
+  tur = c(
+    "Sayısal, sürekli",
+    "Sayısal, sürekli",
+    "Sayısal, sürekli",
+    "Sayısal",
+    "Kategorik, nominal",
+    "Kategorik, iki düzeyli",
+    "Kategorik, iki düzeyli",
+    "Sayısal, kesikli",
+    "Kategorik, iki düzeyli",
+    "Kategorik, iki düzeyli",
+    "Sayısal, kesikli",
+    "Sayısal, sürekli",
+    "Kategorik, sıralı",
+    "Sayısal, kesikli",
+    "Sayısal, sürekli"
+  )
+)
+
+View(degisken_tablosu)
+
+
+
+
 # Mevcut incelemeler; raporda ilgili R kod bloklarına taşınabilir.
 dim(veri)
 print(eksik_sayilari)
