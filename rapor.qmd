@@ -70,20 +70,32 @@ Veri `r nrow(ham_veri)` gözlem ve `r ncol(ham_veri)` değişkenden oluşmaktad�
 
 1. Gebelikte sigara içen ve içmeyen annelerin bebeklerinin doğum ağırlıkları arasında fark var mı?
 2. ...
-3. ...
+3. Anne ağırlığı ile bebeğin doğum ağırlığı arasında anlamlı bir ilişki var mı? (?)
 
 # Veri Hazırlama
 
 <!-- hazirlik.R dosyasında ne yaptığınızı açıklayın: seçilen değişkenler,
      faktör dönüşümleri, türetilen değişken(ler), eksik veri kararı ve gerekçesi. -->
 
-**Değişken seçimi.** Değişken tablosundaki değişkenler seçilmiştir. ftv (doktor ziyaret sayısı) değişkenini analize (?niye) dışarda bıraktık.[Hangi değişkenleri seçtiniz? Hangisini ve neden dışarıda bıraktınız (`ftv`)? Yeniden adlandırma yaptınız mı?]
+**Değişken seçimi** \
+Değişken tablosundaki değişkenler seçilmiştir. ftv (doktor ziyaret sayısı) değişkenini analizdeki sorularımıza etkisi olmayacağından dışarda bıraktık
 
-**Faktör dönüşümleri.** [Hangi sayı kodlu değişkenleri etiketli faktöre çevirdiniz ve etiketler neler? Sıralı olan değişken hangisi, düzey sırası neye göre?]
+**Faktör dönüşümleri** \
+`smoke`, `race`, `low`, `ht`, `ui` değişkenleri etiketli faktöre çevrildi. Etiketler sırasıyla; \
+`smoke` -> içiyor, içmiyor\
+`race` -> beyaz, siyah, diğer\
+`low`  ->  2500g altı, 2500g üstü \
+`ht` ve `ui` -> var, yok
 
-**Türetilen değişkenler.** [`lwt_kg`, `bdm`, `bwt_grup`, `risk_etmeni_sayisi`: her birini nasıl hesapladınız ve hangi analiz için gerekli?]
+**Türetilen değişkenler**\
+`lwt_kg`: Annenin gebelik öncesi son ağırlığının kilogram karşılığı\
+`bdm`: Bebek ağırlığının anne ağırlığına oranı, sağlıklı ölçeklendirme için 10 ile çarpıldı. 3. soru için kullanılacak\
+`bwt_grup`: Doğum ağırlığının belirlenen aralıklara ayrılmış grubu\
+`risk_etmenleri_sayisi`: Sigara, hipertansiyon, rahim irritabilitesi ve önceki erken doğum etkenlerinden kaç tanesine sahip olduğu. Bebek ağırlığı annenin teşkil ettiği risklerden etkileniyor mu?
 
-**Eksik değerler.** [Aşağıdaki çıktıya bakın: eksik değer var mı? Varsa ne yaptınız ve neden?]
+**Eksik değerler**\
+Veri kümemizde eksik değer yoktur. 
+[Aşağıdaki çıktıya bakın: eksik değer var mı? Varsa ne yaptınız ve neden?]
 
 ```{r}
 #| label: eksik-degerler

@@ -40,7 +40,7 @@ if (anyDuplicated(names(ham_veri)) > 0) {
 # Gerekli sütunları kontrol et
 gerekli_sutunlar <- c(
   "low", "age", "lwt", "race", "smoke",
-  "ptl", "ht", "ui", "ftv", "bwt"
+  "ptl", "ht", "ui", "bwt"
 )
 
 eksik_sutunlar <- setdiff(gerekli_sutunlar, names(ham_veri))
@@ -130,7 +130,7 @@ for (ad in c("age", "lwt", "bwt")) {
 }
 
 # Doğum ve ziyaret sayıları negatif olmayan tam sayılar olmalı
-for (ad in c("ptl", "ftv")) {
+for (ad in c("ptl")) {
   x <- ham_veri[[ad]]
   
   if (any(x < 0 | x != floor(x))) {
@@ -152,7 +152,7 @@ if (any(ham_veri$low != as.integer(ham_veri$bwt < 2500))) {
 veri <- ham_veri |>
   dplyr::select(
     low, age, lwt, race, smoke,
-    ptl, ht, ui, ftv, bwt
+    ptl, ht, ui, bwt
   ) |>
   dplyr::mutate(
     smoke = factor(
@@ -228,6 +228,8 @@ veri <- veri |>
     )
   )
 
+veri <- dplyr::distinct(veri)
+
 eksik_sayilari <- colSums(is.na(veri))
 
 # Birim dönüşümü ve oran hesabı sonrası sonuçları kontrol et
@@ -264,3 +266,5 @@ aykiri_bul <- function(x) {
   
   which(x < q[1] - 1.5 * cag | x > q[2] + 1.5 * cag)
 }
+
+
