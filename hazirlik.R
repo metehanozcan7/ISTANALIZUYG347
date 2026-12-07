@@ -7,6 +7,10 @@
 #kendi atatığımız değişkenler bdm= (bebek ağırlığı / anne ağırlığı)*10 (sayı değerleri küçük olduğu için 10 ile çarptık)
 #
 
+library(dplyr)
+library(ggplot2)
+
+
 # Gerekli paketleri kontrol et
 for (paket in c("MASS", "dplyr")) {
   if (!requireNamespace(paket, quietly = TRUE)) {
