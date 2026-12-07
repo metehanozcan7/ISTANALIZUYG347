@@ -94,19 +94,43 @@ Değişken tablosundaki değişkenler seçilmiştir. ftv (doktor ziyaret sayıs�
 `risk_etmenleri_sayisi`: Sigara, hipertansiyon, rahim irritabilitesi ve önceki erken doğum etkenlerinden kaç tanesine sahip olduğu. Bebek ağırlığı annenin teşkil ettiği risklerden etkileniyor mu?
 
 **Eksik değerler**\
-Veri kümemizde eksik değer yoktur. 
-[Aşağıdaki çıktıya bakın: eksik değer var mı? Varsa ne yaptınız ve neden?]
+Veri kümemizde `r sum(is.na(ham_veri))` eksik değer vardır. Tekrar eden `r nrow(ham_veri) - nrow(veri)` gözlem bulunup veriden çıkarılmıştır.
 
 ```{r}
-#| label: eksik-degerler
-# Eksik değerlerin sayısı (ham veride)
-colSums(is.na(ham_veri))
+#| label: tbl-eksik
+#| tbl-cap: "Ham veride değişkenlere göre eksik değer sayısı"
+#| code-fold: true
+data.frame(Degisken = names(ham_veri),
+           Eksik = colSums(is.na(ham_veri)),
+           row.names = NULL) |>
+  knitr::kable()
 ```
 
+[Tablonun altına 1–2 cümlelik yorum yazın.]
+
 ```{r}
-#| label: hazir-veri
-glimpse(veri)
+sec_ham <- ham_veri |>
+  dplyr::select(low, age, lwt, race, smoke, ptl, ht, ui, bwt)
+
+data.frame(Degisken = names(sec_ham),
+           Eksik = colSums(is.na(sec_ham)),
+           row.names = NULL) |>
+  knitr::kable()
 ```
+
+[Tablonun altına 1–2 cümlelik yorum yazın.]
+
+```{r}
+#| label: tbl-turler
+#| tbl-cap: "Analiz verisindeki değişkenlerin türleri"
+#| code-fold: true
+data.frame(Degisken = names(veri),
+           Tur = sapply(veri, \(x) class(x)[1]),
+           row.names = NULL) |>
+  knitr::kable()
+```
+
+[Tablonun altına 1–2 cümlelik yorum yazın.]
 
 # Kendi Fonksiyonumuz
 
