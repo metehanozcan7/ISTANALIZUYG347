@@ -267,4 +267,9 @@ aykiri_bul <- function(x) {
   which(x < q[1] - 1.5 * cag | x > q[2] + 1.5 * cag)
 }
 
-
+p_degeri <- function(p) {
+  if (!is.numeric(p) || length(p) != 1 || is.na(p) || p < 0 || p > 1) {
+    stop("p bir sayı olmalı ve 0 ile 1 arasında olmalıdır.")
+  }
+  if (p < 0.001) "< 0.001" else paste("=", formatC(p, format = "f", digits = 3))
+}

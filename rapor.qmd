@@ -141,6 +141,13 @@ ortalama_agirlik <- function(agirliklar) {
   
   round(mean(agirliklar, na.rm = TRUE), 1)
 }
+
+p_degeri <- function(p) {
+  if (!is.numeric(p) || length(p) != 1 || is.na(p) || p < 0 || p > 1) {
+    stop("p bir sayı olmalı ve 0 ile 1 arasında olmalıdır.")
+  }
+  if (p < 0.001) "< 0.001" else paste("=", formatC(p, format = "f", digits = 3))
+}
 ```
 Ağırlıkların analiz içinde yanlış tür değişkende girilmemesi için hazırlanmış kontrol fonksiyonu.
 
@@ -182,13 +189,273 @@ set.seed(347)
 
 ## İki Grubun Karşılaştırılması
 
-<!-- Hipotezler; varsayımlar (shapiro.test, var.test / Q-Q); Welch t-testi;
-     Mann–Whitney U; Cohen's d; raporlama cümlesi. -->
+**Soru 1:** Gebelikte sigara içen ve içmeyen annelerin bebeklerinin doğum ağırlıkları arasında fark var mı?
+
+- $H_0$: İki grubun ortalama doğum ağırlıkları eşittir ($\mu_{\text{İçmiyor}} = \mu_{\text{İçiyor}}$).
+- $H_1$: İki grubun ortalama doğum ağırlıkları farklıdır ($\mu_{\text{İçmiyor}} \neq \mu_{\text{İçiyor}}$).
+
+```{r}
+#| label: tbl-sigara-ozet
+#| tbl-cap: "Sigara gruplarında doğum ağırlığı özeti ve ortalamaların %95 güven aralıkları (gram)"
+sigara_karsilastirma <- veri |>
+  group_by(smoke) |>
+  summarise(
+    n = n(),
+    ortalama = mean(bwt),
+    standart_sapma = sd(bwt),
+    ortanca = median(bwt),
+    cag = IQR(bwt),
+    .groups = "drop"
+  ) |>
+  mutate(
+    standart_hata = standart_sapma / sqrt(n),
+    alt_sinir = ortalama - qt(0.975, df = n - 1) * standart_hata,
+    ust_sinir = ortalama + qt(0.975, df = n - 1) * standart_hata
+  )
+
+knitr::kable(
+  sigara_karsilastirma,
+  digits = 1,
+  col.names = c("Sigara", "n", "Ortalama", "SS", "Ortanca", "ÇAG",
+                "SH", "GA alt", "GA üst")
+)
+```
+
+[YORUM: Tablo. @tbl-sigara-ozet]
+Sigara içen annelerin bebeklerinin doğum ağırlığı ortalaması ve standart sapması daha düşük. İki grubun gözlem sayısı yeterince büyük olduğundan net sonuçlar çıkabilir.
+
+```{r}
+#| label: fig-sigara-ga
+#| fig-cap: "Sigara kullanımına göre doğum ağırlığı: gözlemler, ortalamalar ve %95 güven aralıkları"
+ggplot(veri, aes(x = smoke, y = bwt, color = smoke)) +
+  geom_point(
+    position = position_jitter(width = 0.12, height = 0, seed = 347),
+    alpha = 0.35
+  ) +
+  geom_errorbar(
+    data = sigara_karsilastirma,
+    aes(x = smoke, ymin = alt_sinir, ymax = ust_sinir),
+    inherit.aes = FALSE, width = 0.15, color = "black"
+  ) +
+  geom_point(
+    data = sigara_karsilastirma,
+    aes(x = smoke, y = ortalama),
+    inherit.aes = FALSE, color = "black", size = 3
+  ) +
+  labs(
+    title = "Sigara kullanımına göre doğum ağırlığı",
+    subtitle = "Siyah noktalar ortalamayı, çubuklar %95 güven aralığını gösterir",
+    x = "Gebelikte sigara kullanımı",
+    y = "Doğum ağırlığı (gram)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+[YORUM: Grafik. @fig-sigara-ga] 
+Siraga içen ve içmeyen annelerin bebeklerinin doğum ağırlığı için grafikte güven aralıklarının birbirini içermedikleri görünmektedir. Sigara içmeyen annelerin bebeklerinin ağırlıkları daha geniş bir dağılım gösterirken, içen annelerin bebeklerinin dağılımı daha dardır.
+
+**Varsayımların denetlenmesi**
+
+```{r}
+#| label: fig-sigara-qq
+#| fig-cap: "Sigara gruplarında doğum ağırlığının normal Q-Q grafikleri"
+ggplot(veri, aes(sample = bwt)) +
+  stat_qq(color = "steelblue") +
+  stat_qq_line(color = "firebrick") +
+  facet_wrap(~ smoke) +
+  labs(
+    title = "Sigara gruplarında doğum ağırlığının Q-Q grafikleri",
+    x = "Teorik normal kantiller",
+    y = "Doğum ağırlığı (gram)"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| label: tbl-sigara-varsayim
+#| tbl-cap: "Normallik (Shapiro–Wilk) ve varyans eşitliği (F testi) kontrolleri"
+sigara_icmeyen <- veri$bwt[veri$smoke == "İçmiyor"]
+sigara_icen    <- veri$bwt[veri$smoke == "İçiyor"]
+
+normallik_sigara <- veri |>
+  group_by(smoke) |>
+  summarise(
+    W = unname(shapiro.test(bwt)$statistic),
+    p = shapiro.test(bwt)$p.value,
+    .groups = "drop"
+  )
+
+varyans_sigara <- var.test(bwt ~ smoke, data = veri)
+
+data.frame(
+  Kontrol = c(paste("Shapiro–Wilk:", normallik_sigara$smoke),
+              "F testi (varyans oranı)"),
+  Istatistik = c(sprintf("W = %.3f", normallik_sigara$W),
+                 sprintf("F = %.2f", varyans_sigara$statistic)),
+  p = format.pval(c(normallik_sigara$p, varyans_sigara$p.value),
+                  digits = 3, eps = 0.001)
+) |>
+  knitr::kable(col.names = c("Kontrol", "İstatistik", "p"))
+```
+
+[YORUM: Grafik. @fig-sigara-qq ve @tbl-sigara-varsayim]
+Sigara içen ve içmeyen annelerin bebek ağırlıkları için yapılan Shapiro-Wilk normallik testlerinde p değeri 0.05'ten büyüktür. Bu sebeple normallik için yokluk hipotezi reddedilemez. Gözlemlerin normal dağıldığı söylenebilir. Varyansların oranı için F değeri 1.31'dir ve p değeri 0.05'ten büyük olduğundan varyansların eşitliği için yokluk hipotezi reddedilemez. Varyansların eşit olduğu yüzde 95 güven düzeyinde söylenebilir.
+
+**Testler**
+
+```{r}
+#| label: tbl-sigara-test
+#| tbl-cap: "Sigara gruplarının doğum ağırlığı karşılaştırması: Welch t-testi ve Mann–Whitney U testi"
+welch_sigara <- t.test(bwt ~ smoke, data = veri)            # Welch (varsayılan)
+
+mann_whitney_sigara <- wilcox.test(
+  bwt ~ smoke, data = veri, exact = FALSE, conf.int = TRUE
+)
+
+# Cohen'in d'si (ortak standart sapma ile)
+n_icmeyen <- length(sigara_icmeyen)
+n_icen    <- length(sigara_icen)
+havuzlanmis_ss <- sqrt(
+  ((n_icmeyen - 1) * var(sigara_icmeyen) + (n_icen - 1) * var(sigara_icen)) /
+    (n_icmeyen + n_icen - 2)
+)
+cohen_d_sigara <- (mean(sigara_icmeyen) - mean(sigara_icen)) / havuzlanmis_ss
+
+data.frame(
+  Test = c("Welch t-testi", "Mann–Whitney U"),
+  Istatistik = c(sprintf("t = %.2f", welch_sigara$statistic),
+                 sprintf("W = %.0f", mann_whitney_sigara$statistic)),
+  sd = c(sprintf("%.1f", welch_sigara$parameter), "–"),
+  p = format.pval(c(welch_sigara$p.value, mann_whitney_sigara$p.value),
+                  digits = 3, eps = 0.001),
+  GA = c(sprintf("[%.0f, %.0f]", welch_sigara$conf.int[1], welch_sigara$conf.int[2]),
+         sprintf("[%.0f, %.0f]", mann_whitney_sigara$conf.int[1],
+                 mann_whitney_sigara$conf.int[2])),
+  Etki = c(sprintf("d = %.2f", cohen_d_sigara), "–")
+) |>
+  knitr::kable(col.names = c("Test", "İstatistik", "sd", "p",
+                             "%95 GA (g)", "Etki büyüklüğü"))
+```
+
+
+<!-- Kullanılacak sayı parçaları (cümleye yerleştirince bu yorumu silin):
+İçmeyen grubun ortalaması: `r ortalama_agirlik(sigara_icmeyen)` g
+İçen grubun ortalaması:    `r ortalama_agirlik(sigara_icen)` g
+(Welch *t*(`r round(welch_sigara$parameter, 1)`) = `r round(welch_sigara$statistic, 2)`,
+*p* `r p_degeri(welch_sigara$p.value)`, fark için %95 GA:
+[`r round(welch_sigara$conf.int[1])`, `r round(welch_sigara$conf.int[2])`] g,
+Cohen'in *d*'si = `r round(cohen_d_sigara, 2)`)
+Mann–Whitney: *W* = `r round(mann_whitney_sigara$statistic)`, *p* `r p_degeri(mann_whitney_sigara$p.value)`
+-->
+
 
 ## Kategorik Değişkenler Arasındaki İlişki
 
-<!-- Çapraz tablo; chisq.test + beklenen frekanslar; gerekirse fisher.test;
-     Cramér's V; raporlama cümlesi. -->
+**Soru 1 (ek analiz):** Gebelikte sigara kullanımı ile düşük doğum ağırlığı (2500 g altı) arasında ilişki var mı?
+
+- $H_0$: Sigara kullanımı ile düşük doğum ağırlığı bağımsızdır.
+- $H_1$: Sigara kullanımı ile düşük doğum ağırlığı arasında ilişki vardır.
+
+```{r}
+#| label: tbl-capraz
+#| tbl-cap: "Sigara kullanımına göre doğum ağırlığı kategorileri: sayı (satır yüzdesi)"
+sigara_low_tablo <- table(Sigara = veri$smoke, Dogum_agirligi = veri$low)
+sigara_low_yuzde <- prop.table(sigara_low_tablo, margin = 1) * 100
+
+capraz <- matrix(
+  paste0(as.vector(sigara_low_tablo), " (%",
+         sprintf("%.1f", as.vector(sigara_low_yuzde)), ")"),
+  nrow = nrow(sigara_low_tablo),
+  dimnames = dimnames(sigara_low_tablo)
+)
+
+knitr::kable(capraz)
+```
+
+[YORUM: @tbl-capraz]
+
+```{r}
+#| label: tbl-beklenen
+#| tbl-cap: "Bağımsızlık varsayımı altında beklenen frekanslar"
+ki_kare_sigara <- chisq.test(sigara_low_tablo, correct = FALSE)
+
+knitr::kable(ki_kare_sigara$expected, digits = 1)
+```
+
+[YORUM: Beklenen frekansların hepsi 5'ten büyük mü? Bu, ki-kare mi Fisher mi kullanacağınızı nasıl belirliyor?]
+
+```{r}
+#| label: tbl-ki-kare
+#| tbl-cap: "Sigara kullanımı ile düşük doğum ağırlığı arasındaki ilişkinin test sonuçları"
+# Beklenen frekanslara göre test seçimi
+if (any(ki_kare_sigara$expected < 5)) {
+  secilen_test_adi <- "Fisher kesin testi"
+  secilen_test <- fisher.test(sigara_low_tablo)
+} else {
+  secilen_test_adi <- "Pearson ki-kare testi (süreklilik düzeltmesi yok)"
+  secilen_test <- ki_kare_sigara
+}
+
+# Cramér'in V'si (düzeltmesiz ki-kare istatistiği ile)
+cramer_v_sigara <- sqrt(
+  as.numeric(ki_kare_sigara$statistic) /
+    (sum(sigara_low_tablo) * (min(dim(sigara_low_tablo)) - 1))
+)
+
+# İki oranın farkı için %95 GA (İçmiyor − İçiyor), Bölüm 11.8.2
+oran_farki <- prop.test(
+  sigara_low_tablo[, "2500 g altı"],
+  rowSums(sigara_low_tablo)
+)
+
+data.frame(
+  Olcut = c("Seçilen test",
+            "Ki-kare (sd)",
+            "p",
+            "En küçük beklenen frekans",
+            "Cramér'in V'si",
+            "Düşük ağırlık oranı farkı (İçmiyor − İçiyor), %95 GA"),
+  Deger = c(secilen_test_adi,
+            sprintf("%.2f (%.0f)", ki_kare_sigara$statistic,
+                    ki_kare_sigara$parameter),
+            format.pval(secilen_test$p.value, digits = 3, eps = 0.001),
+            sprintf("%.1f", min(ki_kare_sigara$expected)),
+            sprintf("%.2f", cramer_v_sigara),
+            sprintf("[%.1f, %.1f] yüzde puan",
+                    100 * oran_farki$conf.int[1], 100 * oran_farki$conf.int[2]))
+) |>
+  knitr::kable(col.names = c("Ölçüt", "Değer"))
+```
+
+```{r}
+#| label: fig-sigara-low
+#| fig-cap: "Sigara kullanımına göre doğum ağırlığı kategorilerinin grup içi yüzdeleri"
+ggplot(veri, aes(x = smoke, fill = low)) +
+  geom_bar(position = "fill", width = 0.6) +
+  scale_y_continuous(labels = function(x) paste0("%", round(x * 100))) +
+  scale_fill_manual(
+    values = c("2500 g ve üzeri" = "steelblue", "2500 g altı" = "salmon")
+  ) +
+  labs(
+    title = "Sigara kullanımına göre doğum ağırlığı kategorileri",
+    x = "Gebelikte sigara kullanımı",
+    y = "Grup içindeki yüzde (%)",
+    fill = "Doğum ağırlığı"
+  ) +
+  theme_minimal()
+```
+
+[YORUM:]
+
+<!-- Kullanılacak sayı parçaları (cümleye yerleştirince bu yorumu silin):
+İçmeyenlerde düşük ağırlık: %`r round(sigara_low_yuzde["İçmiyor", "2500 g altı"], 1)`
+İçenlerde düşük ağırlık:    %`r round(sigara_low_yuzde["İçiyor", "2500 g altı"], 1)`
+($\chi^2$(`r ki_kare_sigara$parameter`) = `r round(ki_kare_sigara$statistic, 2)`,
+*p* `r p_degeri(ki_kare_sigara$p.value)`, oran farkı için %95 GA:
+[`r round(100 * oran_farki$conf.int[1], 1)`, `r round(100 * oran_farki$conf.int[2], 1)`] yüzde puan,
+Cramér'in *V*'si = `r round(cramer_v_sigara, 2)`)
+-->
 
 # Üç ya da Daha Fazla Grubun Karşılaştırılması
 
