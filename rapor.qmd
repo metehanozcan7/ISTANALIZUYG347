@@ -69,7 +69,7 @@ Veri `r nrow(ham_veri)` gözlem ve `r ncol(ham_veri)` değişkenden oluşmaktad�
 **Araştırma soruları**
 
 1. Gebelikte sigara içen ve içmeyen annelerin bebeklerinin doğum ağırlıkları arasında fark var mı?
-2. ...
+2. Bebeklerin doğum ağırlıkları, annelerin ırk kategorilerine göre farklılık gösteriyor mu?
 3. Anne ağırlığı ile bebeğin doğum ağırlığı arasında anlamlı bir ilişki var mı? (?)
 
 # Veri Hazırlama
@@ -122,8 +122,6 @@ data.frame(Degisken = names(veri),
   knitr::kable()
 ```
 
-[Tablonun altına 1–2 cümlelik yorum yazın.]
-
 # Kendi Fonksiyonumuz
 
 <!-- Rapor boyunca en az iki kez kullanacağınız bir fonksiyon. stop() ile hata kontrolü olsun. -->
@@ -157,12 +155,92 @@ Ağırlıkların analiz içinde yanlış tür değişkende girilmemesi için haz
      Her grafik: label fig-..., fig-cap, Türkçe eksen adları + birim, altında yorum. -->
 
 ```{r}
-#| label: fig-dagilim
-#| fig-cap: "... değişkeninin dağılımı"
-# ggplot(veri, aes(...)) + geom_histogram(...) + labs(x = "...", y = "...")
+#| label: fig-bwt-dagilim
+#| fig-cap: "Doğum ağırlığının dağılımı (kesikli çizgi: 2500 g düşük doğum ağırlığı sınırı)"
+ggplot(veri, aes(x = bwt)) +
+  geom_histogram(binwidth = 250, boundary = 0,
+                 fill = "steelblue", color = "white") +
+  geom_vline(xintercept = 2500, linetype = "dashed", color = "firebrick") +
+  labs(
+    title = "Doğum ağırlığının dağılımı",
+    x = "Doğum ağırlığı (gram)",
+    y = "Bebek sayısı"
+  ) +
+  theme_minimal()
 ```
 
-@fig-dagilim ... göstermektedir.
+[YORUM: @fig-bwt-dagilim. Dağılım simetrik mi, çarpık mı? Değerlerin çoğu nerede toplanıyor? 2500 g sınırının solunda ne kadar bebek var?]
+
+```{r}
+#| label: fig-irk-kutu
+#| fig-cap: "Annenin ırkına göre doğum ağırlığı"
+ggplot(veri, aes(x = race, y = bwt, fill = race)) +
+  geom_boxplot(alpha = 0.6, outlier.shape = NA, show.legend = FALSE) +
+  geom_jitter(width = 0.1, alpha = 0.4, show.legend = FALSE) +
+  labs(
+    title = "Annenin ırkına göre doğum ağırlığı",
+    x = "Annenin ırkı",
+    y = "Doğum ağırlığı (gram)"
+  ) +
+  theme_minimal()
+```
+
+[YORUM: @fig-irk-kutu. Gruplar arasında ortanca ve yayılım farkı görünüyor mu? Grup büyüklükleri benzer mi? Bu, Bölüm 8'deki ANOVA için ilk izlenim.]
+
+```{r}
+#| label: fig-anne-bebek
+#| fig-cap: "Annenin ağırlığı ile bebeğin doğum ağırlığı, sigara kullanımına göre"
+ggplot(veri, aes(x = lwt_kg, y = bwt, color = smoke)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    title = "Anne ağırlığı ve doğum ağırlığı",
+    x = "Annenin ağırlığı (kg)",
+    y = "Doğum ağırlığı (gram)",
+    color = "Sigara kullanımı"
+  ) +
+  theme_minimal()
+```
+
+[YORUM: @fig-anne-bebek. İlişkinin yönü ve gücü hakkında ne görünüyor? İki gruptaki doğrular birbirine paralel mi, aralarında fark var mı? Uç noktalar var mı? Bu, Bölüm 9'daki regresyon için ilk izlenim.]
+
+```{r}
+#| label: fig-irk-sigara
+#| fig-cap: "Irk ve sigara kullanımına göre anne sayıları"
+ggplot(veri, aes(x = race, fill = smoke)) +
+  geom_bar(position = "dodge") +
+  geom_text(
+    stat = "count",
+    aes(label = after_stat(count)),
+    position = position_dodge(width = 0.9),
+    vjust = -0.3
+  ) +
+  labs(
+    title = "Irk ve sigara kullanımına göre anne sayısı",
+    x = "Annenin ırkı",
+    y = "Anne sayısı",
+    fill = "Sigara kullanımı"
+  ) +
+  theme_minimal()
+```
+
+[YORUM: @fig-irk-sigara. Sigara içme oranı ırk gruplarında benzer mi? Benzer değilse, Soru 1 ve Soru 2'nin sonuçlarını yorumlarken bu neden önemli olabilir?]
+
+```{r}
+#| label: fig-risk-keman
+#| fig-cap: "Risk etmeni sayısına göre doğum ağırlığının dağılımı (etkileşimli)"
+veri |>
+  mutate(risk_grup = factor(pmin(risk_etmeni_sayisi, 2), levels = 0:2,
+                            labels = c("0", "1", "2 ve üzeri"))) |>
+  plot_ly(x = ~risk_grup, y = ~bwt, type = "violin",
+          box = list(visible = TRUE), meanline = list(visible = TRUE),
+          points = "all") |>
+  layout(title = "Risk etmeni sayısına göre doğum ağırlığı",
+         xaxis = list(title = "Risk etmeni sayısı"),
+         yaxis = list(title = "Doğum ağırlığı (gram)"))
+```
+
+[YORUM: @fig-yas-etkilesimli. Anne yaşı ile doğum ağırlığı arasında belirgin bir örüntü var mı? Diğerlerinden uzakta duran bir nokta var mı? Üzerine gelince ne görüyorsunuz?]
 
 # Betimsel İstatistikler
 
