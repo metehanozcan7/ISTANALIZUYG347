@@ -205,6 +205,114 @@ ggplot(veri, aes(x = lwt_kg, y = bwt, color = smoke)) +
 
 Sigara içmeyen annelerin doğum ağırlığı ortalaması içenlerden daha yüksek. Ancak bu farkın sebebi sigara içenlerin doğum ağırlığı mı düşük, yoksa sigara içen annelerin kilosunda görülen değişiklikten mi etkilendiği bilinmiyor. 
 
+
+```{r}
+
+
+library(ggplot2)
+library(dplyr)
+
+# İçmeyen grubu üst sırada göster.
+rain_gruplar <- c("İçiyor", "İçmiyor")
+
+rain_veri <- veri |>
+  select(bwt, smoke) |>
+  mutate(sira = match(smoke, rain_gruplar))
+
+# Elmas için ortanca, çizgi için birinci ve üçüncü çeyrek.
+rain_ozet <- rain_veri |>
+  group_by(smoke, sira) |>
+  summarise(
+    n = n(),
+    q1 = quantile(bwt, 0.25),
+    ortanca = median(bwt),
+    q3 = quantile(bwt, 0.75),
+    .groups = "drop"
+  ) |>
+  arrange(sira)
+
+# İki grup için ortak bant genişliğiyle yarım yoğunlukları hesapla.
+rain_bant <- bw.nrd0(rain_veri$bwt)
+
+rain_yogunluk <- bind_rows(lapply(split(rain_veri, rain_veri$smoke), function(grup) {
+  egri <- density(
+    grup$bwt,
+    bw = rain_bant,
+    from = min(grup$bwt),
+    to = max(grup$bwt),
+    n = 256
+  )
+  data.frame(
+    smoke = grup$smoke[1],
+    sira = grup$sira[1],
+    bwt = egri$x,
+    yogunluk = egri$y
+  )
+})) |>
+  mutate(ust = sira + 0.32 * yogunluk / max(yogunluk))
+
+rain_renkler <- c("İçmiyor" = "#087E77", "İçiyor" = "#A64C30")
+
+ggplot() +
+  geom_ribbon(
+    data = rain_yogunluk,
+    aes(x = bwt, ymin = sira, ymax = ust, group = smoke, fill = smoke),
+    alpha = 0.24
+  ) +
+  geom_line(
+    data = rain_yogunluk,
+    aes(x = bwt, y = ust, color = smoke),
+    linewidth = 0.8
+  ) +
+  geom_point(
+    data = rain_veri,
+    aes(x = bwt, y = sira - 0.21, color = smoke),
+    position = position_jitter(width = 0, height = 0.08, seed = 347),
+    alpha = 0.58,
+    size = 1.8
+  ) +
+  geom_segment(
+    data = rain_ozet,
+    aes(x = q1, xend = q3, y = sira, yend = sira),
+    color = "#172D42",
+    linewidth = 1.15
+  ) +
+  geom_point(
+    data = rain_ozet,
+    aes(x = ortanca, y = sira),
+    shape = 23,
+    color = "#172D42",
+    fill = "white",
+    size = 3.1
+  ) +
+  scale_color_manual(values = rain_renkler) +
+  scale_fill_manual(values = rain_renkler) +
+  scale_x_continuous(
+    labels = scales::label_number(big.mark = ".", decimal.mark = ",")
+  ) +
+  scale_y_continuous(
+    breaks = rain_ozet$sira,
+    labels = paste0(rain_ozet$smoke, " (n = ", rain_ozet$n, ")"),
+    limits = c(0.65, 2.42)
+  ) +
+  labs(
+    title = "Sigara gruplarında doğum ağırlığı dağılımları",
+    subtitle = "Elmas ortancayı, koyu çizgi ortadaki %50’yi gösterir",
+    x = "Doğum ağırlığı (g)",
+    y = "Gebelikte sigara kullanımı"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "none",
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title = element_text(face = "bold")
+  )
+
+
+
+``` 
+
 ```{r}
 #| label: fig-irk-sigara
 #| fig-cap: "Irk ve sigara kullanımına göre anne sayıları"
