@@ -889,97 +889,227 @@ knitr::kable(data.frame(
 ## Basit doğrusal regresyon modeli
 
 ```{r}
-#| label: tbl-reg-katsayi
-#| tbl-cap: "Doğrusal regresyon katsayıları ve %95 güven aralıkları"
+#| label: fig-dn-regresyon
+#| fig-cap: "Anne ağırlığı ve doğum ağırlığı: regresyon doğrusu, %95 bantlar ve kenar histogramları"
+#| fig-width: 9.5
+#| fig-height: 6.2
 
-reg_model <- lm(bwt ~ lwt_kg, data = veri)
-reg_ozet <- summary(reg_model)
-reg_katsayilar <- coef(reg_ozet)
-reg_ga <- confint(reg_model, level = 0.95)
+library(ggplot2)
+library(patchwork)
 
-knitr::kable(data.frame(
-  Terim = c("Sabit", "Anne ağırlığı (kg)"),
-  Tahmin = reg_sayi(reg_katsayilar[, 1]),
-  `Standart hata` = reg_sayi(reg_katsayilar[, 2]),
-  `p değeri` = reg_p(reg_katsayilar[, 4]),
-  `GA alt` = reg_sayi(reg_ga[, 1]),
-  `GA üst` = reg_sayi(reg_ga[, 2]),
-  check.names = FALSE,
-  row.names = NULL
-))
+grafik_model <- lm(bwt ~ lwt_kg, data = veri)
+gram_etiketi <- scales::label_number(big.mark = ".", decimal.mark = ",")
+
+agirlik_grid <- data.frame(
+  lwt_kg = seq(min(veri$lwt_kg), max(veri$lwt_kg), length.out = 200)
+)
+guven <- predict(grafik_model, newdata = agirlik_grid, interval = "confidence")
+kestirim <- predict(grafik_model, newdata = agirlik_grid, interval = "prediction")
+
+bantlar <- transform(
+  agirlik_grid,
+  ortalama = guven[, "fit"],
+  guven_alt = guven[, "lwr"], guven_ust = guven[, "upr"],
+  kestirim_alt = kestirim[, "lwr"], kestirim_ust = kestirim[, "upr"]
+)
+
+anne_ekseni <- scale_x_continuous(
+  breaks = seq(40, 110, 10), expand = expansion(0)
+)
+bebek_ekseni <- scale_y_continuous(
+  breaks = seq(1000, 5000, 1000), labels = gram_etiketi,
+  expand = expansion(0)
+)
+
+sacilim <- ggplot(veri, aes(lwt_kg, bwt)) +
+  geom_ribbon(
+    data = bantlar, inherit.aes = FALSE,
+    aes(lwt_kg, ymin = kestirim_alt, ymax = kestirim_ust,
+        fill = "Tek doğum için %95 kestirim bandı")
+  ) +
+  geom_ribbon(
+    data = bantlar, inherit.aes = FALSE,
+    aes(lwt_kg, ymin = guven_alt, ymax = guven_ust,
+        fill = "Ortalama için %95 güven bandı")
+  ) +
+  geom_point(colour = "#456471", alpha = 0.55, size = 1.6) +
+  geom_line(data = bantlar, aes(y = ortalama), colour = "#123F48",
+            linewidth = 1) +
+  scale_fill_manual(values = c(
+    "Ortalama için %95 güven bandı" = "#7BB9B5",
+    "Tek doğum için %95 kestirim bandı" = "#E1EBF1"
+  )) +
+  anne_ekseni + bebek_ekseni +
+  coord_cartesian(xlim = c(34, 119), ylim = c(500, 5100)) +
+  labs(x = "Son adet döneminde anne ağırlığı (kg)",
+       y = "Doğum ağırlığı (g)", fill = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(panel.grid.minor = element_blank())
+
+ust_hist <- ggplot(veri, aes(x = lwt_kg)) +
+  geom_histogram(binwidth = 5, boundary = 35,
+                 fill = "#7BB9B5", colour = "white") +
+  anne_ekseni +
+  coord_cartesian(xlim = c(34, 119)) +
+  labs(x = NULL, y = "Kayıt") +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.x = element_blank(), panel.grid = element_blank())
+
+sag_hist <- ggplot(veri, aes(y = bwt)) +
+  geom_histogram(binwidth = 250, boundary = 500,
+                 fill = "#7BB9B5", colour = "white") +
+  bebek_ekseni +
+  coord_cartesian(ylim = c(500, 5100)) +
+  labs(x = "Kayıt", y = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.y = element_blank(), panel.grid = element_blank())
+
+(ust_hist + plot_spacer() + sacilim + sag_hist +
+  plot_layout(ncol = 2, widths = c(5.3, 1), heights = c(1, 3.6),
+              guides = "collect") +
+  plot_annotation(title = "Anne ağırlığı ve doğum ağırlığı")) &
+  theme(legend.position = "bottom")
 ```
 
-
-## Artık analizi ve etkili gözlemler
-
 ```{r}
-#| label: fig-reg-tani
-#| fig-cap: "Basit doğrusal regresyonun artık ve kaldıraç grafikleri"
+#| label: fig-dn-tani-standart
+#| fig-cap: "Basit doğrusal regresyonun dört standart tanı grafiği"
 #| fig-width: 9
 #| fig-height: 7
 
-reg_eski_par <- par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
-plot(reg_model)
-par(reg_eski_par)
+eski_ayar <- par(mfrow = c(2, 2), mar = c(4.2, 4.2, 2.5, 2))
+plot(grafik_model, which = c(1, 2, 3, 5), sub.caption = "",
+     pch = 16, cex = 0.65, col = "#456471", col.smooth = "#B75340")
+par(eski_ayar)
 ```
+
 
 ```{r}
-#| label: tbl-reg-cook
-#| tbl-cap: "Cook uzaklığı tarama eşiğini aşan gözlemler"
+#| label: fig-dn-artik-qq
+#| fig-cap: "Tahmin edilen değerlere karşı artıklar ve normal Q–Q grafiği"
+#| fig-width: 9.5
+#| fig-height: 4.2
 
-reg_cook <- cooks.distance(reg_model)
-reg_cook_esik <- 4 / nobs(reg_model)
-reg_etkili <- reg_cook > reg_cook_esik
+tani_verisi <- broom::augment(grafik_model)
 
-reg_etki_tablo <- data.frame(
-  Kayıt = names(reg_cook)[reg_etkili],
-  `Anne ağırlığı (kg)` = reg_sayi(veri$lwt_kg[reg_etkili]),
-  `Doğum ağırlığı (g)` = veri$bwt[reg_etkili],
-  `Cook uzaklığı` = reg_sayi(reg_cook[reg_etkili], 4),
-  check.names = FALSE,
-  row.names = NULL
-)
+artik_grafigi <- ggplot(tani_verisi, aes(.fitted, .resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "#8998A2") +
+  geom_point(colour = "#456471", alpha = 0.62, size = 1.6) +
+  geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
+              colour = "#B75340", linewidth = 0.85) +
+  scale_x_continuous(labels = gram_etiketi) +
+  scale_y_continuous(labels = gram_etiketi) +
+  labs(title = "Artıklar ve tahminler",
+       x = "Tahmin edilen doğum ağırlığı (g)", y = "Artık (g)") +
+  theme_minimal(base_size = 12)
 
-reg_model_duyarlilik <- lm(
-  bwt ~ lwt_kg,
-  data = veri,
-  subset = !reg_etkili
-)
+qq_grafigi <- ggplot(tani_verisi, aes(sample = .std.resid)) +
+  stat_qq_line(colour = "#B75340", linewidth = 0.85) +
+  stat_qq(colour = "#456471", alpha = 0.7, size = 1.6) +
+  labs(title = "Normal Q–Q", x = "Kuramsal kantiller",
+       y = "Standartlaştırılmış artık") +
+  theme_minimal(base_size = 12)
 
-knitr::kable(reg_etki_tablo)
+artik_grafigi + qq_grafigi
 ```
 
 
-
-## Belirli bir anne ağırlığı için tahmin
 
 ```{r}
-#| label: tbl-reg-tahmin
-#| tbl-cap: "60 kg anne ağırlığı için ortalama ve bireysel doğum ağırlığı aralıkları"
+#| label: fig-dn-60kg
+#| fig-cap: "60 kg anne ağırlığı için %95 güven ve kestirim aralıkları"
+#| fig-width: 8.5
+#| fig-height: 3.2
 
-reg_yeni <- data.frame(lwt_kg = 60)
-
-reg_ortalama_ga <- predict(
-  reg_model, newdata = reg_yeni, interval = "confidence", level = 0.95
+yeni <- data.frame(lwt_kg = 60)
+araliklar <- rbind(
+  predict(grafik_model, newdata = yeni, interval = "confidence"),
+  predict(grafik_model, newdata = yeni, interval = "prediction")
 )
-reg_bireysel_ka <- predict(
-  reg_model, newdata = reg_yeni, interval = "prediction", level = 0.95
+aralik_adlari <- c("Ortalama için güven aralığı", "Tek doğum için kestirim aralığı")
+aralik_verisi <- data.frame(
+  aralik = factor(aralik_adlari, levels = rev(aralik_adlari)),
+  tahmin = araliklar[, "fit"],
+  alt = araliklar[, "lwr"],
+  ust = araliklar[, "upr"]
 )
 
-reg_araliklar <- rbind(reg_ortalama_ga, reg_bireysel_ka)
-
-knitr::kable(data.frame(
-  Aralık = c("Ortalama için %95 güven aralığı",
-             "Tek doğum için %95 kestirim aralığı"),
-  `Tahmin (g)` = reg_sayi(reg_araliklar[, "fit"], 1),
-  `Alt sınır (g)` = reg_sayi(reg_araliklar[, "lwr"], 1),
-  `Üst sınır (g)` = reg_sayi(reg_araliklar[, "upr"], 1),
-  check.names = FALSE,
-  row.names = NULL
-))
+ggplot(aralik_verisi, aes(y = aralik, colour = aralik)) +
+  geom_vline(xintercept = aralik_verisi$tahmin[1], linetype = "dashed",
+             colour = "#8998A2") +
+  geom_segment(aes(x = alt, xend = ust, yend = aralik), linewidth = 2) +
+  geom_point(aes(x = tahmin), shape = 21, fill = "white",
+             colour = "#123F48", size = 3.4) +
+  scale_colour_manual(values = c(
+    "Ortalama için güven aralığı" = "#137D76",
+    "Tek doğum için kestirim aralığı" = "#5F7C96"
+  )) +
+  scale_x_continuous(labels = gram_etiketi, expand = expansion(add = 200)) +
+  labs(title = "60 kg anne ağırlığında doğum ağırlığı tahmini",
+       x = "Doğum ağırlığı (g)", y = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none", panel.grid.minor = element_blank(),
+        panel.grid.major.y = element_blank())
 ```
 
 
+```{r}
+#| label: fig-dn-smoke-raincloud
+#| fig-cap: "Sigara gruplarında doğum ağırlığı: yarım yoğunluk, ham gözlemler, ortanca ve çeyrekler"
+#| fig-width: 9
+#| fig-height: 4
+
+library(ggplot2)
+
+rain_veri <- veri[complete.cases(veri[c("smoke", "bwt")]), ]
+gruplar <- split(rain_veri$bwt, rain_veri$smoke, drop = TRUE)
+grup_adlari <- names(gruplar)
+konumlar <- setNames(rev(seq_along(gruplar)), grup_adlari)
+rain_veri$konum <- unname(konumlar[as.character(rain_veri$smoke)])
+ortak_bant <- bw.nrd0(rain_veri$bwt)
+
+yogunluk <- do.call(rbind, lapply(grup_adlari, function(grup) {
+  x <- gruplar[[grup]]
+  egri <- density(x, bw = ortak_bant, from = min(x), to = max(x), n = 256)
+  data.frame(grup = grup, bwt = egri$x, yogunluk = egri$y,
+             konum = unname(konumlar[grup]))
+}))
+yogunluk$yukseklik <- 0.34 * yogunluk$yogunluk / max(yogunluk$yogunluk)
+
+ceyrekler <- t(vapply(gruplar, quantile, numeric(3), probs = c(.25, .5, .75)))
+rain_ozet <- data.frame(
+  konum = unname(konumlar), alt = ceyrekler[, 1],
+  ortanca = ceyrekler[, 2], ust = ceyrekler[, 3]
+)
+renkler <- setNames(c("#137D76", "#B85640"), grup_adlari)
+
+ggplot() +
+  geom_ribbon(data = yogunluk,
+              aes(bwt, ymin = konum + .08, ymax = konum + .08 + yukseklik,
+                  fill = grup), alpha = .25) +
+  geom_line(data = yogunluk, aes(bwt, konum + .08 + yukseklik, colour = grup),
+            linewidth = .65) +
+  geom_point(data = rain_veri, aes(bwt, konum - .17, colour = smoke),
+             position = position_jitter(width = 0, height = .07, seed = 347),
+             alpha = .65, size = 1.6) +
+  geom_segment(data = rain_ozet, aes(x = alt, xend = ust, y = konum, yend = konum),
+               colour = "#173643", linewidth = .9) +
+  geom_point(data = rain_ozet, aes(ortanca, konum), shape = 23,
+             size = 3.2, fill = "white", colour = "#173643") +
+  scale_fill_manual(values = renkler) +
+  scale_colour_manual(values = renkler) +
+  scale_y_continuous(
+    breaks = unname(konumlar),
+    labels = paste0(grup_adlari, " (n = ", lengths(gruplar), ")"),
+    expand = expansion(add = .14)
+  ) +
+  scale_x_continuous(labels = scales::label_number(big.mark = ".", decimal.mark = ",")) +
+  labs(title = "Sigara kullanımına göre doğum ağırlığı",
+       x = "Doğum ağırlığı (g)", y = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none", panel.grid.minor = element_blank(),
+        panel.grid.major.y = element_blank())
+```
 
 # Sonuç
 
