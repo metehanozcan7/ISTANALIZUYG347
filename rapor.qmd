@@ -189,20 +189,21 @@ ggplot(veri, aes(x = race, y = bwt, fill = race)) +
 
 ```{r}
 #| label: fig-anne-bebek
-#| fig-cap: "Annenin ağırlığı ile bebeğin doğum ağırlığı, sigara kullanımına göre"
+#| fig-cap: "Annenin ağırlığı ile bebeğin doğum ağırlığı, sigara kullanımına göre ayrı panellerde"
 ggplot(veri, aes(x = lwt_kg, y = bwt, color = smoke)) +
   geom_point(alpha = 0.6) +
   geom_smooth(method = "lm", se = FALSE) +
+  facet_wrap(~ smoke) +
   labs(
     title = "Anne ağırlığı ve doğum ağırlığı",
     x = "Annenin ağırlığı (kg)",
-    y = "Doğum ağırlığı (gram)",
-    color = "Sigara kullanımı"
+    y = "Doğum ağırlığı (gram)"
   ) +
-  theme_minimal()
-```
+  theme_minimal() +
+  theme(legend.position = "none")
+``` 
 
-[YORUM: @fig-anne-bebek. İlişkinin yönü ve gücü hakkında ne görünüyor? İki gruptaki doğrular birbirine paralel mi, aralarında fark var mı? Uç noktalar var mı? Bu, Bölüm 9'daki regresyon için ilk izlenim.]
+Sigara içmeyen annelerin doğum ağırlığı ortalaması içenlerden daha yüksek. Ancak bu farkın sebebi sigara içenlerin doğum ağırlığı mı düşük, yoksa sigara içen annelerin kilosunda görülen değişiklikten mi etkilendiği bilinmiyor. 
 
 ```{r}
 #| label: fig-irk-sigara
@@ -299,7 +300,6 @@ knitr::kable(
 )
 ```
 
-[YORUM: Tablo. @tbl-sigara-ozet]
 Sigara içen annelerin bebeklerinin doğum ağırlığı ortalaması ve standart sapması daha düşük. İki grubun gözlem sayısı yeterince büyük olduğundan net sonuçlar çıkabilir.
 
 ```{r}
@@ -330,7 +330,6 @@ ggplot(veri, aes(x = smoke, y = bwt, color = smoke)) +
   theme(legend.position = "none")
 ```
 
-[YORUM: Grafik. @fig-sigara-ga] 
 Siraga içen ve içmeyen annelerin bebeklerinin doğum ağırlığı için grafikte güven aralıklarının birbirini içermedikleri görünmektedir. Sigara içmeyen annelerin bebeklerinin ağırlıkları daha geniş bir dağılım gösterirken, içen annelerin bebeklerinin dağılımı daha dardır.
 
 **Varsayımların denetlenmesi**
@@ -377,7 +376,6 @@ data.frame(
   knitr::kable(col.names = c("Kontrol", "İstatistik", "p"))
 ```
 
-[YORUM: Grafik. @fig-sigara-qq ve @tbl-sigara-varsayim]
 Sigara içen ve içmeyen annelerin bebek ağırlıkları için yapılan Shapiro-Wilk normallik testlerinde p değeri 0.05'ten büyüktür. Bu sebeple normallik için yokluk hipotezi reddedilemez. Gözlemlerin normal dağıldığı söylenebilir. Varyansların oranı için F değeri 1.31'dir ve p değeri 0.05'ten büyük olduğundan varyansların eşitliği için yokluk hipotezi reddedilemez. Varyansların eşit olduğu yüzde 95 güven düzeyinde söylenebilir.
 
 **Testler**
