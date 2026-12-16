@@ -212,8 +212,6 @@ ggplot(yas_frekansi, aes(x = age, y = adet)) +
   theme_minimal(base_size = 12)
 ```
 
-**Yorum.** @fig-anne-yasi-frekans’ta anne yaşları `r min(veri$age)` ile `r max(veri$age)` arasında değişmektedir. En sık görülen yaş `r en_sik_yas$age`’dir ve bu yaşta `r en_sik_yas$adet` kayıt vardır.
-
 ```{r}
 #| label: fig-risk-sayisi-frekans
 #| fig-cap: "Risk etmeni sayısına göre kayıtların dağılımı"
@@ -235,11 +233,6 @@ ggplot(risk_frekansi, aes(x = risk_sayisi, y = adet)) +
   ) +
   theme_minimal(base_size = 12)
 ```
-
-**Yorum.** @fig-risk-sayisi-frekans’ta `r risk_adet["0"]` kayıtta risk etmeni sayısı sıfır, `r risk_adet["1"]` kayıtta birdir. Risk etmeni sayısı arttıkça ilgili kategorideki kayıt sayısı azalmaktadır.
-
-
-
 
 ```{r}
 #| label: fig-irk-kutu
@@ -470,7 +463,6 @@ knitr::kable(betim_sayisal, digits = 2,
              format.args = list(decimal.mark = ","))
 ```
 
-**Yorum.** @tbl-betim-sayisal’da doğum ağırlığının ortalaması `r betim_yaz(mean(veri$bwt))` g, ortancası `r betim_yaz(median(veri$bwt), 0)` g’dır. İki ölçü birbirine yakındır. Anne ağırlığında ise ortalama (`r betim_yaz(mean(veri$lwt_kg))` kg) ortancadan (`r betim_yaz(median(veri$lwt_kg))` kg) büyüktür ve çarpıklık pozitiftir. Bu bulgular, anne ağırlığı dağılımının yüksek değerlere doğru uzadığını gösterir. SS standart sapmayı, ÇAG çeyrekler arası genişliği gösterir.
 # Dağılım, Güven Aralığı ve Bootstrap
 
 ## Sigara durumuna göre doğum ağırlığı
@@ -496,8 +488,6 @@ betim_sigara <- veri |>
 knitr::kable(betim_sigara, digits = 1,
              format.args = list(decimal.mark = ","))
 ```
-
-**Yorum.** @tbl-ozet’te sigara içmeyen grupta ortalama doğum ağırlığı `r betim_yaz(betim_sigara$Ortalama[betim_sigara$Sigara == "İçmiyor"])` g, içen grupta `r betim_yaz(betim_sigara$Ortalama[betim_sigara$Sigara == "İçiyor"])` g’dır. İçen grupta ortanca da daha düşüktür ve doğum ağırlıklarının ortadaki %50’si daha dar bir aralığa yayılır. Ortalama farkının istatistiksel değerlendirmesi hipotez testleri bölümünde yer alır.
 
 ## Kategorik değişkenlerin frekansları
 
@@ -529,8 +519,6 @@ knitr::kable(betim_kategorik, digits = 1,
              format.args = list(decimal.mark = ","))
 ```
 
-**Yorum.** @tbl-betim-kategorik’te yüzdeler her değişken için ayrı hesaplanmıştır. Örneklemde `r sum(veri$smoke == "İçmiyor")` anne sigara içmeyen, `r sum(veri$smoke == "İçiyor")` anne sigara içen gruptadır. Doğum ağırlığı 2.500 g’ın altında olan `r sum(veri$bwt < 2500)` bebek, örneklemin %`r betim_yaz(100 * mean(veri$bwt < 2500))`’ini oluşturmaktadır.
-
 ## Aykırı değer kontrolü
 
 ```{r}
@@ -555,10 +543,6 @@ betim_bwt_aday <- veri$bwt[aykiri_bul(veri$bwt)]
 knitr::kable(betim_tukey, digits = 2,
              format.args = list(decimal.mark = ","))
 ```
-
-**Yorum.** @tbl-betim-tukey’de alt sınır Q1 − 1,5 × ÇAG, üst sınır Q3 + 1,5 × ÇAG olarak hesaplanmıştır. Doğum ağırlığında `r betim_yaz(betim_bwt_aday, 0)` g olan kayıt alt sınırın altında kalmıştır. Tukey kuralı bu kaydı inceleme adayı olarak işaretlediği için kaydı ana analizde tuttum. Araştırma sorusunda grup ortalamaları karşılaştırıldığı için ortalamayı öne çıkardım ve uç değerlere daha az duyarlı bir merkez ölçüsü olarak ortancayı da raporladım.
-
-
 
 <!-- Q-Q grafiği + histogram/normal eğri; ortalama için %95 GA (formül + t.test);
      bir oran için GA; ortanca (vb.) için bootstrap GA (set.seed ile). -->
@@ -848,6 +832,154 @@ Cramér'in *V*'si = `r round(cramer_v_sigara, 2)`)
 <!-- Serpilme grafiği; Pearson + Spearman; lm() ve yorumu; confint();
      plot(model) ile artık analizi; predict() ile güven ve kestirim aralığı;
      aykırı/etkili gözlemler. -->
+
+## Anne ağırlığı ile doğum ağırlığı arasındaki ilişki
+
+**Araştırma sorusu.** Annenin son adet dönemindeki ağırlığı ile bebeğin doğum ağırlığı arasında nasıl bir ilişki vardır?
+
+```{r}
+#| label: fig-reg-dogrusal
+#| fig-cap: "Anne ağırlığı ile bebeğin doğum ağırlığı arasındaki ilişki"
+
+ggplot(veri, aes(x = lwt_kg, y = bwt)) +
+  geom_point(color = "#087E77", alpha = 0.55, size = 1.8) +
+  geom_smooth(method = "lm", formula = y ~ x, se = TRUE,
+              color = "#172D42", fill = "#B8DCD8") +
+  labs(
+    title = "Anne ağırlığı ve bebeğin doğum ağırlığı",
+    x = "Son adet dönemindeki anne ağırlığı (kg)",
+    y = "Bebeğin doğum ağırlığı (g)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+
+
+```{r}
+#| label: tbl-reg-korelasyon
+#| tbl-cap: "Pearson ve Spearman korelasyon testleri"
+
+reg_sayi <- function(x, basamak = 2) {
+  formatC(x, format = "f", digits = basamak,
+          big.mark = ".", decimal.mark = ",")
+}
+
+reg_p <- function(x) {
+  ifelse(x < 0.001, "< 0,001", paste("=", reg_sayi(x, 3)))
+}
+
+reg_pearson <- cor.test(veri$lwt_kg, veri$bwt, method = "pearson")
+reg_spearman <- cor.test(
+  veri$lwt_kg, veri$bwt, method = "spearman", exact = FALSE
+)
+
+knitr::kable(data.frame(
+  Yöntem = c("Pearson", "Spearman"),
+  Katsayı = reg_sayi(c(reg_pearson$estimate, reg_spearman$estimate), 3),
+  İstatistik = c(
+    paste("t =", reg_sayi(reg_pearson$statistic)),
+    paste("S =", reg_sayi(reg_spearman$statistic, 0))
+  ),
+  `p değeri` = c(reg_p(reg_pearson$p.value), reg_p(reg_spearman$p.value)),
+  check.names = FALSE
+))
+```
+
+
+## Basit doğrusal regresyon modeli
+
+```{r}
+#| label: tbl-reg-katsayi
+#| tbl-cap: "Doğrusal regresyon katsayıları ve %95 güven aralıkları"
+
+reg_model <- lm(bwt ~ lwt_kg, data = veri)
+reg_ozet <- summary(reg_model)
+reg_katsayilar <- coef(reg_ozet)
+reg_ga <- confint(reg_model, level = 0.95)
+
+knitr::kable(data.frame(
+  Terim = c("Sabit", "Anne ağırlığı (kg)"),
+  Tahmin = reg_sayi(reg_katsayilar[, 1]),
+  `Standart hata` = reg_sayi(reg_katsayilar[, 2]),
+  `p değeri` = reg_p(reg_katsayilar[, 4]),
+  `GA alt` = reg_sayi(reg_ga[, 1]),
+  `GA üst` = reg_sayi(reg_ga[, 2]),
+  check.names = FALSE,
+  row.names = NULL
+))
+```
+
+
+## Artık analizi ve etkili gözlemler
+
+```{r}
+#| label: fig-reg-tani
+#| fig-cap: "Basit doğrusal regresyonun artık ve kaldıraç grafikleri"
+#| fig-width: 9
+#| fig-height: 7
+
+reg_eski_par <- par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
+plot(reg_model)
+par(reg_eski_par)
+```
+
+```{r}
+#| label: tbl-reg-cook
+#| tbl-cap: "Cook uzaklığı tarama eşiğini aşan gözlemler"
+
+reg_cook <- cooks.distance(reg_model)
+reg_cook_esik <- 4 / nobs(reg_model)
+reg_etkili <- reg_cook > reg_cook_esik
+
+reg_etki_tablo <- data.frame(
+  Kayıt = names(reg_cook)[reg_etkili],
+  `Anne ağırlığı (kg)` = reg_sayi(veri$lwt_kg[reg_etkili]),
+  `Doğum ağırlığı (g)` = veri$bwt[reg_etkili],
+  `Cook uzaklığı` = reg_sayi(reg_cook[reg_etkili], 4),
+  check.names = FALSE,
+  row.names = NULL
+)
+
+reg_model_duyarlilik <- lm(
+  bwt ~ lwt_kg,
+  data = veri,
+  subset = !reg_etkili
+)
+
+knitr::kable(reg_etki_tablo)
+```
+
+
+
+## Belirli bir anne ağırlığı için tahmin
+
+```{r}
+#| label: tbl-reg-tahmin
+#| tbl-cap: "60 kg anne ağırlığı için ortalama ve bireysel doğum ağırlığı aralıkları"
+
+reg_yeni <- data.frame(lwt_kg = 60)
+
+reg_ortalama_ga <- predict(
+  reg_model, newdata = reg_yeni, interval = "confidence", level = 0.95
+)
+reg_bireysel_ka <- predict(
+  reg_model, newdata = reg_yeni, interval = "prediction", level = 0.95
+)
+
+reg_araliklar <- rbind(reg_ortalama_ga, reg_bireysel_ka)
+
+knitr::kable(data.frame(
+  Aralık = c("Ortalama için %95 güven aralığı",
+             "Tek doğum için %95 kestirim aralığı"),
+  `Tahmin (g)` = reg_sayi(reg_araliklar[, "fit"], 1),
+  `Alt sınır (g)` = reg_sayi(reg_araliklar[, "lwr"], 1),
+  `Üst sınır (g)` = reg_sayi(reg_araliklar[, "upr"], 1),
+  check.names = FALSE,
+  row.names = NULL
+))
+```
+
+
 
 # Sonuç
 
