@@ -153,6 +153,27 @@ Ağırlıkların analiz içinde yanlış tür değişkende girilmemesi için haz
 
 <!-- En az 4 ggplot (dağılım, grup karşılaştırması, ilişki, kategorik) + en az 1 plotly.
      Her grafik: label fig-..., fig-cap, Türkçe eksen adları + birim, altında yorum. -->
+     
+     
+     
+```{r}
+#| label: fig-lwt-kg-histogram
+#| fig-cap: "Anne ağırlığının kilogram cinsinden dağılımı"
+
+ggplot(veri, aes(x = lwt_kg)) +
+  geom_histogram(
+    binwidth = 5, boundary = 0,
+    fill = "#087E77", color = "white"
+  ) +
+  labs(
+    title = "Anne ağırlığının dağılımı",
+    x = "Son adet dönemindeki anne ağırlığı (kg)",
+    y = "Kayıt sayısı"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+**Yorum.** @fig-lwt-kg-histogram’da dağılımın kuyruğu yüksek ağırlıklara doğru uzamaktadır. Anne ağırlığının ortancası `r formatC(median(veri$lwt_kg), format = "f", digits = 2, decimal.mark = ",")` kg’dır.     
 
 ```{r}
 #| label: fig-bwt-dagilim
@@ -170,6 +191,34 @@ ggplot(veri, aes(x = bwt)) +
 ```
 
 [YORUM: @fig-bwt-dagilim. Dağılım simetrik mi, çarpık mı? Değerlerin çoğu nerede toplanıyor? 2500 g sınırının solunda ne kadar bebek var?]
+
+
+```{r}
+#| label: fig-risk-sayisi-frekans
+#| fig-cap: "Risk etmeni sayısına göre kayıtların dağılımı"
+
+risk_frekansi <- veri |>
+  dplyr::mutate(risk_sayisi = factor(risk_etmeni_sayisi, levels = 0:4)) |>
+  dplyr::count(risk_sayisi, name = "adet", .drop = FALSE)
+
+risk_adet <- setNames(risk_frekansi$adet, risk_frekansi$risk_sayisi)
+
+ggplot(risk_frekansi, aes(x = risk_sayisi, y = adet)) +
+  geom_col(fill = "#A64C30", width = 0.65) +
+  geom_text(aes(label = adet), vjust = -0.45, size = 4) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.13))) +
+  labs(
+    title = "Risk etmeni sayısının dağılımı",
+    x = "Risk etmeni sayısı",
+    y = "Kayıt sayısı"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+**Yorum.** @fig-risk-sayisi-frekans’ta `r risk_adet["0"]` kayıtta risk etmeni sayısı sıfır, `r risk_adet["1"]` kayıtta birdir. Risk etmeni sayısı arttıkça ilgili kategorideki kayıt sayısı azalmaktadır.
+
+
+
 
 ```{r}
 #| label: fig-irk-kutu
