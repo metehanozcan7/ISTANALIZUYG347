@@ -209,9 +209,6 @@ Sigara içmeyen annelerin doğum ağırlığı ortalaması içenlerden daha yük
 ```{r}
 
 
-library(ggplot2)
-library(dplyr)
-
 # İçmeyen grubu üst sırada göster.
 rain_gruplar <- c("İçiyor", "İçmiyor")
 
