@@ -193,6 +193,27 @@ ggplot(veri, aes(x = bwt)) +
 [YORUM: @fig-bwt-dagilim. Dağılım simetrik mi, çarpık mı? Değerlerin çoğu nerede toplanıyor? 2500 g sınırının solunda ne kadar bebek var?]
 
 
+
+```{r}
+#| label: fig-anne-yasi-frekans
+#| fig-cap: "Anne yaşına göre kayıt sayıları"
+
+yas_frekansi <- dplyr::count(veri, age, name = "adet")
+en_sik_yas <- dplyr::slice_max(yas_frekansi, adet, n = 1, with_ties = FALSE)
+
+ggplot(yas_frekansi, aes(x = age, y = adet)) +
+  geom_col(fill = "#356B9A", width = 0.8) +
+  scale_x_continuous(breaks = seq(15, 45, by = 5)) +
+  labs(
+    title = "Anne yaşlarının frekans dağılımı",
+    x = "Anne yaşı (yıl)",
+    y = "Kayıt sayısı"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+**Yorum.** @fig-anne-yasi-frekans’ta anne yaşları `r min(veri$age)` ile `r max(veri$age)` arasında değişmektedir. En sık görülen yaş `r en_sik_yas$age`’dir ve bu yaşta `r en_sik_yas$adet` kayıt vardır.
+
 ```{r}
 #| label: fig-risk-sayisi-frekans
 #| fig-cap: "Risk etmeni sayısına göre kayıtların dağılımı"
@@ -398,13 +419,146 @@ veri |>
 <!-- Sayısal değişkenler tablosu; gruplara göre özet tablo (knitr::kable, başlıklı);
      frekans/yüzde tabloları; aykırı değerler; ortalama mı ortanca mı? -->
 
+## Sayısal değişkenler
+
 ```{r}
-#| label: tbl-ozet
-#| tbl-cap: "Gruplara göre ... özeti"
-# veri |> group_by(...) |> summarise(...) |> knitr::kable(digits = 2)
+#| label: tbl-betim-sayisal
+#| tbl-cap: "Sayısal değişkenlerin betimsel istatistikleri"
+
+betim_adlar <- c(
+  bwt = "Doğum ağırlığı (g)",
+  lwt = "Anne ağırlığı (libre)",
+  lwt_kg = "Anne ağırlığı (kg)",
+  log_lwt_kg = "Logaritmik anne ağırlığı",
+  age = "Anne yaşı (yıl)",
+  ptl = "Önceki erken doğum sayısı",
+  bdm = "Bebek/anne ağırlığı oranı × 10",
+  risk_etmeni_sayisi = "Risk etmeni sayısı"
+)
+
+betim_sayisal <- dplyr::bind_rows(lapply(names(betim_adlar), function(ad) {
+  x <- veri[[ad]]
+  sapma <- x - mean(x)
+  ikinci_moment <- mean(sapma^2)
+
+  # Standartlaştırılmış üçüncü merkezî moment
+  carpiklik <- if (ikinci_moment > 0) {
+    mean(sapma^3) / ikinci_moment^(3 / 2)
+  } else {
+    NA_real_
+  }
+
+  data.frame(
+    Değişken = unname(betim_adlar[ad]),
+    n = length(x),
+    Ortalama = mean(x),
+    SS = sd(x),
+    Ortanca = median(x),
+    ÇAG = IQR(x),
+    Min = min(x),
+    Maks = max(x),
+    Çarpıklık = carpiklik
+  )
+}))
+
+betim_yaz <- function(x, basamak = 1) {
+  formatC(x, format = "f", digits = basamak,
+          big.mark = ".", decimal.mark = ",")
+}
+
+knitr::kable(betim_sayisal, digits = 2,
+             format.args = list(decimal.mark = ","))
 ```
 
+**Yorum.** @tbl-betim-sayisal’da doğum ağırlığının ortalaması `r betim_yaz(mean(veri$bwt))` g, ortancası `r betim_yaz(median(veri$bwt), 0)` g’dır. İki ölçü birbirine yakındır. Anne ağırlığında ise ortalama (`r betim_yaz(mean(veri$lwt_kg))` kg) ortancadan (`r betim_yaz(median(veri$lwt_kg))` kg) büyüktür ve çarpıklık pozitiftir. Bu bulgular, anne ağırlığı dağılımının yüksek değerlere doğru uzadığını gösterir. SS standart sapmayı, ÇAG çeyrekler arası genişliği gösterir.
 # Dağılım, Güven Aralığı ve Bootstrap
+
+## Sigara durumuna göre doğum ağırlığı
+
+```{r}
+#| label: tbl-ozet
+#| tbl-cap: "Gebelikte sigara durumuna göre doğum ağırlığı özeti (g)"
+
+betim_sigara <- veri |>
+  dplyr::group_by(smoke) |>
+  dplyr::summarise(
+    n = dplyr::n(),
+    Ortalama = mean(bwt),
+    SS = sd(bwt),
+    Ortanca = median(bwt),
+    ÇAG = IQR(bwt),
+    Min = min(bwt),
+    Maks = max(bwt),
+    .groups = "drop"
+  ) |>
+  dplyr::rename(Sigara = smoke)
+
+knitr::kable(betim_sigara, digits = 1,
+             format.args = list(decimal.mark = ","))
+```
+
+**Yorum.** @tbl-ozet’te sigara içmeyen grupta ortalama doğum ağırlığı `r betim_yaz(betim_sigara$Ortalama[betim_sigara$Sigara == "İçmiyor"])` g, içen grupta `r betim_yaz(betim_sigara$Ortalama[betim_sigara$Sigara == "İçiyor"])` g’dır. İçen grupta ortanca da daha düşüktür ve doğum ağırlıklarının ortadaki %50’si daha dar bir aralığa yayılır. Ortalama farkının istatistiksel değerlendirmesi hipotez testleri bölümünde yer alır.
+
+## Kategorik değişkenlerin frekansları
+
+```{r}
+#| label: tbl-betim-kategorik
+#| tbl-cap: "Kategorik değişkenlerin frekansları ve yüzdeleri"
+
+betim_kategori_adlari <- c(
+  smoke = "Gebelikte sigara kullanımı",
+  race = "Anne kategorisi",
+  low = "Düşük doğum ağırlığı",
+  ht = "Hipertansiyon öyküsü",
+  ui = "Uterus irritabilitesi",
+  bwt_grup = "Doğum ağırlığı grubu"
+)
+
+betim_kategorik <- dplyr::bind_rows(lapply(names(betim_kategori_adlari), function(ad) {
+  frekans <- table(veri[[ad]])
+
+  data.frame(
+    Değişken = unname(betim_kategori_adlari[ad]),
+    Düzey = names(frekans),
+    Frekans = as.integer(frekans),
+    Yüzde = 100 * as.numeric(prop.table(frekans))
+  )
+}))
+
+knitr::kable(betim_kategorik, digits = 1,
+             format.args = list(decimal.mark = ","))
+```
+
+**Yorum.** @tbl-betim-kategorik’te yüzdeler her değişken için ayrı hesaplanmıştır. Örneklemde `r sum(veri$smoke == "İçmiyor")` anne sigara içmeyen, `r sum(veri$smoke == "İçiyor")` anne sigara içen gruptadır. Doğum ağırlığı 2.500 g’ın altında olan `r sum(veri$bwt < 2500)` bebek, örneklemin %`r betim_yaz(100 * mean(veri$bwt < 2500))`’ini oluşturmaktadır.
+
+## Aykırı değer kontrolü
+
+```{r}
+#| label: tbl-betim-tukey
+#| tbl-cap: "Temel sayısal değişkenler için Tukey sınırları ve aykırı değer adayları"
+
+betim_tukey <- dplyr::bind_rows(lapply(c("bwt", "lwt_kg", "age"), function(ad) {
+  x <- veri[[ad]]
+  ceyrekler <- unname(quantile(x, c(0.25, 0.75)))
+  sinir <- ceyrekler + c(-1, 1) * 1.5 * IQR(x)
+
+  data.frame(
+    Değişken = unname(betim_adlar[ad]),
+    Alt = sinir[1],
+    Üst = sinir[2],
+    Aday = length(aykiri_bul(x))
+  )
+}))
+
+betim_bwt_aday <- veri$bwt[aykiri_bul(veri$bwt)]
+
+knitr::kable(betim_tukey, digits = 2,
+             format.args = list(decimal.mark = ","))
+```
+
+**Yorum.** @tbl-betim-tukey’de alt sınır Q1 − 1,5 × ÇAG, üst sınır Q3 + 1,5 × ÇAG olarak hesaplanmıştır. Doğum ağırlığında `r betim_yaz(betim_bwt_aday, 0)` g olan kayıt alt sınırın altında kalmıştır. Tukey kuralı bu kaydı inceleme adayı olarak işaretlediği için kaydı ana analizde tuttum. Araştırma sorusunda grup ortalamaları karşılaştırıldığı için ortalamayı öne çıkardım ve uç değerlere daha az duyarlı bir merkez ölçüsü olarak ortancayı da raporladım.
+
+
 
 <!-- Q-Q grafiği + histogram/normal eğri; ortalama için %95 GA (formül + t.test);
      bir oran için GA; ortanca (vb.) için bootstrap GA (set.seed ile). -->
