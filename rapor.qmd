@@ -463,7 +463,6 @@ knitr::kable(betim_sayisal, digits = 2,
              format.args = list(decimal.mark = ","))
 ```
 
-# Dağılım, Güven Aralığı ve Bootstrap
 
 ## Sigara durumuna göre doğum ağırlığı
 
@@ -543,14 +542,126 @@ betim_bwt_aday <- veri$bwt[aykiri_bul(veri$bwt)]
 knitr::kable(betim_tukey, digits = 2,
              format.args = list(decimal.mark = ","))
 ```
+# Dağılım, Güven Aralığı ve Bootstrap
 
+```{r}
+#| label: fig-bwt-histogram-normal
+#| fig-cap: "Doğum ağırlığı histogramı ve örneklem ortalaması ile standart sapmasına göre çizilen normal eğri"
+
+library(ggplot2)
+
+bwt6 <- veri$bwt[!is.na(veri$bwt)]
+n6 <- length(bwt6)
+ortalama6 <- mean(bwt6)
+ss6 <- sd(bwt6)
+
+ggplot(data.frame(bwt = bwt6), aes(x = bwt)) +
+  geom_histogram(
+    aes(y = after_stat(density)),
+    binwidth = 250, boundary = 0,
+    fill = "#7BB9B5", colour = "white"
+  ) +
+  stat_function(
+    fun = dnorm, args = list(mean = ortalama6, sd = ss6),
+    colour = "#B75340", linewidth = 1
+  ) +
+  labs(
+    title = "Doğum ağırlığının dağılımı",
+    x = "Doğum ağırlığı (g)",
+    y = "Yoğunluk (1/g)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+```{r}
+#| label: fig-bwt-normal-qq
+#| fig-cap: "Doğum ağırlığı için normal Q–Q grafiği"
+
+ggplot(data.frame(bwt = bwt6), aes(sample = bwt)) +
+  stat_qq_line(colour = "#B75340", linewidth = 0.9) +
+  stat_qq(colour = "#456471", alpha = 0.7, size = 1.7) +
+  labs(
+    title = "Doğum ağırlığı için normal Q–Q grafiği",
+    x = "Kuramsal normal kantiller",
+    y = "Gözlenen doğum ağırlığı kantilleri (g)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+```{r}
+#| label: tbl-bwt-ortalama-ga
+#| tbl-cap: "Ortalama doğum ağırlığı için formülle ve t.test() ile hesaplanan %95 güven aralıkları"
+
+hata_payi6 <- qt(0.975, df = n6 - 1) * ss6 / sqrt(n6)
+ga_formul6 <- ortalama6 + c(-1, 1) * hata_payi6
+
+test_ortalama6 <- t.test(bwt6, conf.level = 0.95)
+ga_test6 <- as.numeric(test_ortalama6$conf.int)
+
+knitr::kable(
+  data.frame(
+    Yöntem = c("t formülü", "t.test()"),
+    n = n6,
+    `Ortalama (g)` = c(ortalama6, unname(test_ortalama6$estimate)),
+    `GA alt sınırı (g)` = c(ga_formul6[1], ga_test6[1]),
+    `GA üst sınırı (g)` = c(ga_formul6[2], ga_test6[2]),
+    check.names = FALSE
+  ),
+  digits = 2,
+  format.args = list(decimal.mark = ",")
+)
+```
+```{r}
+#| label: tbl-bwt-dusuk-oran-ga
+#| tbl-cap: "2500 g altında doğan bebeklerin oranı için %95 kesin binom güven aralığı"
+
+dusuk6 <- sum(bwt6 < 2500)
+test_oran6 <- binom.test(dusuk6, n6, conf.level = 0.95)
+
+knitr::kable(
+  data.frame(
+    `2500 g altındaki bebek sayısı` = dusuk6,
+    `Toplam bebek sayısı` = n6,
+    `Oran (%)` = 100 * dusuk6 / n6,
+    `GA alt sınırı (%)` = 100 * test_oran6$conf.int[1],
+    `GA üst sınırı (%)` = 100 * test_oran6$conf.int[2],
+    check.names = FALSE
+  ),
+  digits = 2,
+  format.args = list(decimal.mark = ",")
+)
+```
+```{r}
+#| label: tbl-bwt-ortanca-bootstrap-ga
+#| tbl-cap: "Ortanca doğum ağırlığı için %95 yüzdelik bootstrap güven aralığı"
+
+set.seed(347)
+tekrar6 <- 10000
+
+boot_ortanca6 <- replicate(
+  tekrar6,
+  median(sample(bwt6, size = n6, replace = TRUE))
+)
+
+ga_boot6 <- quantile(
+  boot_ortanca6, probs = c(0.025, 0.975), names = FALSE
+)
+
+knitr::kable(
+  data.frame(
+    n = n6,
+    `Bootstrap tekrar sayısı` = tekrar6,
+    `Örneklem ortancası (g)` = median(bwt6),
+    `GA alt sınırı (g)` = ga_boot6[1],
+    `GA üst sınırı (g)` = ga_boot6[2],
+    check.names = FALSE
+  ),
+  digits = 1,
+  format.args = list(decimal.mark = ",")
+)
+```
 <!-- Q-Q grafiği + histogram/normal eğri; ortalama için %95 GA (formül + t.test);
      bir oran için GA; ortanca (vb.) için bootstrap GA (set.seed ile). -->
 
-```{r}
-#| label: guven-araligi
-set.seed(347)
-```
 
 # Hipotez Testleri
 
@@ -1162,6 +1273,50 @@ sag_hist <- ggplot(veri, aes(y = bwt)) +
 ```
 
 ```{r}
+#| label: tbl-reg-katsayi
+#| tbl-cap: "Basit doğrusal regresyon katsayıları ve %95 güven aralıkları"
+
+reg_ozet <- summary(grafik_model)
+reg_katsayilar <- coef(reg_ozet)
+reg_katsayi_ga <- confint(grafik_model, level = 0.95)
+
+knitr::kable(
+  data.frame(
+    Terim = c("Sabit terim (anne ağırlığı = 0 kg)", "Anne ağırlığı katsayısı"),
+    Birim = c("g", "g/kg"),
+    Tahmin = reg_katsayilar[, "Estimate"],
+    `Standart hata` = reg_katsayilar[, "Std. Error"],
+    `t istatistiği` = reg_katsayilar[, "t value"],
+    `p değeri` = sub(
+      ".", ",", format.pval(reg_katsayilar[, "Pr(>|t|)"], digits = 3, eps = 0.001),
+      fixed = TRUE
+    ),
+    `%95 GA alt` = reg_katsayi_ga[, 1],
+    `%95 GA üst` = reg_katsayi_ga[, 2],
+    check.names = FALSE
+  ),
+  digits = 2,
+  row.names = FALSE,
+  format.args = list(decimal.mark = ",")
+)
+```
+```{r}
+#| label: tbl-reg-uyum
+#| tbl-cap: "Basit doğrusal regresyon modelinin R² değeri"
+
+knitr::kable(
+  data.frame(
+    `Gözlem sayısı` = nobs(grafik_model),
+    `R²` = reg_ozet$r.squared,
+    `Açıklanan değişkenlik (%)` = round(100 * reg_ozet$r.squared, 2),
+    check.names = FALSE
+  ),
+  digits = 4,
+  format.args = list(decimal.mark = ",")
+)
+```
+
+```{r}
 #| label: fig-dn-tani-standart
 #| fig-cap: "Basit doğrusal regresyonun dört standart tanı grafiği"
 #| fig-width: 9
@@ -1204,7 +1359,56 @@ artik_grafigi + qq_grafigi
 ```
 
 
+```{r}
+#| label: tbl-reg-etkili
+#| tbl-cap: "Cook uzaklığı 4/n tarama eşiğini aşan gözlemler"
 
+reg_kayitlar <- model.frame(grafik_model)
+reg_cook <- cooks.distance(grafik_model)
+reg_cook_esik <- 4 / nobs(grafik_model)
+
+reg_adaylar <- which(reg_cook > reg_cook_esik)
+reg_adaylar <- reg_adaylar[order(reg_cook[reg_adaylar], decreasing = TRUE)]
+
+knitr::kable(
+  data.frame(
+    `Kayıt (satır adı)` = rownames(reg_kayitlar)[reg_adaylar],
+    `Anne ağırlığı (kg)` = reg_kayitlar$lwt_kg[reg_adaylar],
+    `Doğum ağırlığı (g)` = reg_kayitlar$bwt[reg_adaylar],
+    `Cook uzaklığı` = reg_cook[reg_adaylar],
+    check.names = FALSE
+  ),
+  digits = c(0, 2, 0, 4),
+  row.names = FALSE,
+  format.args = list(decimal.mark = ",")
+)
+```
+```{r}
+#| label: tbl-reg-duyarlilik
+#| tbl-cap: "Ana model ve Cook eşiğini aşan gözlemler çıkarıldığında elde edilen eğim"
+
+reg_duyarlilik <- lm(
+  formula(grafik_model),
+  data = reg_kayitlar[reg_cook <= reg_cook_esik, , drop = FALSE]
+)
+reg_duyarlilik_ga <- confint(reg_duyarlilik, parm = "lwt_kg", level = 0.95)
+
+knitr::kable(
+  data.frame(
+    Model = c("Ana model", "Cook eşiğini aşan kayıtlar hariç"),
+    `Gözlem sayısı` = c(nobs(grafik_model), nobs(reg_duyarlilik)),
+    `Eğim (g/kg)` = c(coef(grafik_model)[["lwt_kg"]],
+                      coef(reg_duyarlilik)[["lwt_kg"]]),
+    `%95 GA alt (g/kg)` = c(reg_katsayi_ga["lwt_kg", 1],
+                            reg_duyarlilik_ga["lwt_kg", 1]),
+    `%95 GA üst (g/kg)` = c(reg_katsayi_ga["lwt_kg", 2],
+                            reg_duyarlilik_ga["lwt_kg", 2]),
+    check.names = FALSE
+  ),
+  digits = 2,
+  format.args = list(decimal.mark = ",")
+)
+```
 ```{r}
 #| label: fig-dn-60kg
 #| fig-cap: "60 kg anne ağırlığı için %95 güven ve kestirim aralıkları"
