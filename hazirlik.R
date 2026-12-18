@@ -9,7 +9,7 @@
 
 library(dplyr)
 library(ggplot2)
-
+library(rstatix)
 
 # Gerekli paketleri kontrol et
 for (paket in c("MASS", "dplyr")) {

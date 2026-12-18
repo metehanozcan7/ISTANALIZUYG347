@@ -823,11 +823,201 @@ Cramér'in *V*'si = `r round(cramer_v_sigara, 2)`)
 
 # Üç ya da Daha Fazla Grubun Karşılaştırılması
 
+**Soru 2:** [Bölüm 1'deki 2. araştırma sorunuzu buraya aynen yazın.]
+
+- $H_0$: Üç ırk grubunun ortalama doğum ağırlıkları eşittir ($\mu_{\text{Beyaz}} = \mu_{\text{Siyah}} = \mu_{\text{Diğer}}$).
+- $H_1$: En az bir grubun ortalama doğum ağırlığı diğerlerinden farklıdır.
+
+```{r}
+#| label: tbl-irk-ozet
+#| tbl-cap: "Irk kategorilerine göre doğum ağırlığı özeti ve ortalamaların %95 güven aralıkları (gram)"
+ozet_irk <- veri |>
+  group_by(race) |>
+  summarise(
+    n = n(),
+    ortalama = mean(bwt),
+    standart_sapma = sd(bwt),
+    ortanca = median(bwt),
+    cag = IQR(bwt),
+    .groups = "drop"
+  ) |>
+  mutate(
+    standart_hata = standart_sapma / sqrt(n),
+    alt_sinir = ortalama - qt(0.975, df = n - 1) * standart_hata,
+    ust_sinir = ortalama + qt(0.975, df = n - 1) * standart_hata
+  )
+
+knitr::kable(
+  ozet_irk,
+  digits = 1,
+  col.names = c("Irk", "n", "Ortalama", "SS", "Ortanca", "ÇAG",
+                "SH", "GA alt", "GA üst")
+)
+```
+
+[YORUM: @tbl-irk-ozet hakkında 1–2 cümle.]
+
+```{r}
+#| label: fig-irk-ga
+#| fig-cap: "Irk kategorilerine göre ortalama doğum ağırlığı ve %95 güven aralıkları"
+ggplot(ozet_irk, aes(x = race, y = ortalama)) +
+  geom_errorbar(aes(ymin = alt_sinir, ymax = ust_sinir),
+                width = 0.15, color = "steelblue") +
+  geom_point(size = 3, color = "steelblue") +
+  labs(
+    title = "Irk kategorilerine göre ortalama doğum ağırlığı",
+    subtitle = "Çubuklar grup ortalamalarının %95 güven aralıklarını gösterir",
+    x = "Annenin ırkı",
+    y = "Ortalama doğum ağırlığı (gram)"
+  ) +
+  theme_minimal()
+```
+
+[YORUM: @fig-irk-ga. Güven aralıkları örtüşüyor mu? Hangi grup diğerlerinden ayrışıyor gibi görünüyor?]
+
+**Tek yönlü ANOVA**
+
+```{r}
+#| label: tbl-anova
+#| tbl-cap: "Irka göre doğum ağırlığı için tek yönlü ANOVA tablosu"
+model_irk <- aov(bwt ~ race, data = veri)
+anova_irk <- summary(model_irk)[[1]]
+
+# Eta-kare: gruplar arası kareler toplamı / toplam kareler toplamı
+eta_kare_irk <- anova_irk$`Sum Sq`[1] / sum(anova_irk$`Sum Sq`)
+
+options(knitr.kable.NA = "")
+data.frame(
+  Kaynak = c("Irk (gruplar arası)", "Artık (gruplar içi)"),
+  sd = anova_irk$Df,
+  KT = anova_irk$`Sum Sq`,
+  KO = anova_irk$`Mean Sq`,
+  F = anova_irk$`F value`,
+  p = c(format.pval(anova_irk$`Pr(>F)`[1], digits = 3, eps = 0.001), NA)
+) |>
+  knitr::kable(digits = 2,
+               col.names = c("Kaynak", "sd", "Kareler toplamı",
+                             "Kareler ortalaması", "F", "p"))
+```
+
+Etki büyüklüğü: $\eta^2$ = `r round(eta_kare_irk, 3)`.
+
+[YORUM: ANOVA sonucu ve $\eta^2$: ırk, doğum ağırlığındaki değişkenliğin ne kadarını açıklıyor?]
+
+**Varsayımların denetlenmesi**
+
+```{r}
+#| label: fig-anova-artik
+#| fig-cap: "ANOVA modelinin artık grafikleri"
+#| fig-height: 7
+eski_ayar <- par(mfrow = c(2, 2))
+plot(model_irk)
+par(eski_ayar)
+```
+
+```{r}
+#| label: tbl-anova-varsayim
+#| tbl-cap: "Artıkların normalliği (Shapiro–Wilk) ve varyans homojenliği (Levene) kontrolleri"
+normallik_irk <- shapiro.test(residuals(model_irk))
+levene_irk <- car::leveneTest(bwt ~ race, data = veri, center = median)
+
+data.frame(
+  Kontrol = c("Shapiro–Wilk (artıklar)", "Levene (ortanca merkezli)"),
+  Istatistik = c(sprintf("W = %.3f", normallik_irk$statistic),
+                 sprintf("F(%d, %d) = %.2f", levene_irk$Df[1], levene_irk$Df[2],
+                         levene_irk$`F value`[1])),
+  p = format.pval(c(normallik_irk$p.value, levene_irk$`Pr(>F)`[1]),
+                  digits = 3, eps = 0.001)
+) |>
+  knitr::kable(col.names = c("Kontrol", "İstatistik", "p"))
+```
+
+[YORUM: @fig-anova-artik ve @tbl-anova-varsayim birlikte: artıklar normal mi, varyanslar homojen mi? Klasik ANOVA mı Welch ANOVA mı daha güvenilir?]
+
+**Welch ANOVA ve Kruskal–Wallis testi**
+
+```{r}
+#| label: tbl-irk-testler
+#| tbl-cap: "Irka göre doğum ağırlığı: klasik ANOVA, Welch ANOVA ve Kruskal–Wallis testinin karşılaştırması"
+welch_irk <- oneway.test(bwt ~ race, data = veri, var.equal = FALSE)
+kruskal_irk <- kruskal.test(bwt ~ race, data = veri)
+
+data.frame(
+  Test = c("Klasik ANOVA", "Welch ANOVA", "Kruskal–Wallis"),
+  Istatistik = c(sprintf("F = %.2f", anova_irk$`F value`[1]),
+                 sprintf("F = %.2f", welch_irk$statistic),
+                 sprintf("H = %.2f", kruskal_irk$statistic)),
+  sd = c(sprintf("%d, %d", anova_irk$Df[1], anova_irk$Df[2]),
+         sprintf("%.0f, %.1f", welch_irk$parameter[1], welch_irk$parameter[2]),
+         sprintf("%.0f", kruskal_irk$parameter)),
+  p = format.pval(c(anova_irk$`Pr(>F)`[1], welch_irk$p.value, kruskal_irk$p.value),
+                  digits = 3, eps = 0.001)
+) |>
+  knitr::kable(col.names = c("Test", "İstatistik", "sd", "p"))
+```
+
+[YORUM: Üç test aynı sonuca varıyor mu? Varmıyorsa hangisine neden güveniyorsunuz?]
+
+**Çoklu karşılaştırmalar (post-hoc)**
+
+<!-- Varyanslar homojense Tukey HSD'yi, değilse Games–Howell'i raporlayın;
+     diğerini silebilirsiniz. ANOVA anlamlı değilse post-hoc gerekmez:
+     bu parçaları silip bunu bir cümleyle belirtin. -->
+
+```{r}
+#| label: tbl-tukey
+#| tbl-cap: "Tukey HSD ikili karşılaştırmaları (ortalama farkı, gram)"
+tukey_irk <- TukeyHSD(model_irk)$race
+
+data.frame(
+  Karsilastirma = rownames(tukey_irk),
+  Fark = tukey_irk[, "diff"],
+  GA_alt = tukey_irk[, "lwr"],
+  GA_ust = tukey_irk[, "upr"],
+  p = format.pval(tukey_irk[, "p adj"], digits = 3, eps = 0.001),
+  row.names = NULL
+) |>
+  knitr::kable(digits = 1,
+               col.names = c("Karşılaştırma", "Fark", "GA alt", "GA üst", "Düzeltilmiş p"))
+```
+
+```{r}
+#| label: tbl-games-howell
+#| tbl-cap: "Games–Howell ikili karşılaştırmaları (varyans eşitliği varsaymaz)"
+rstatix::games_howell_test(veri, bwt ~ race) |>
+  select(group1, group2, estimate, conf.low, conf.high, p.adj) |>
+  knitr::kable(digits = 3,
+               col.names = c("Grup 1", "Grup 2", "Fark", "GA alt", "GA üst", "Düzeltilmiş p"))
+```
+
+[YORUM: Hangi grup çiftleri arasında fark var? Farkın yönü ve büyüklüğü (gram olarak) ne?]
+
+```{r}
+#| label: tbl-dunn
+#| tbl-cap: "Dunn testi ikili karşılaştırmaları (Holm düzeltmesi)"
+rstatix::dunn_test(veri, bwt ~ race, p.adjust.method = "holm") |>
+  select(group1, group2, statistic, p, p.adj) |>
+  knitr::kable(digits = 3,
+               col.names = c("Grup 1", "Grup 2", "z", "p", "Düzeltilmiş p"))
+```
+
+[YORUM: Dunn testi parametrik post-hoc sonuçlarıyla aynı çiftleri mi işaret ediyor?]
+
+[YORUM: Raporlama cümlesi. Sayılar için aşağıdaki parçaları kullanın.]
+
+<!-- Kullanılacak sayı parçaları (cümleye yerleştirince bu yorumu silin):
+Klasik ANOVA: *F*(`r anova_irk$Df[1]`, `r anova_irk$Df[2]`) = `r round(anova_irk$"F value"[1], 2)`,
+*p* `r p_degeri(anova_irk$"Pr(>F)"[1])`, $\eta^2$ = `r round(eta_kare_irk, 3)`
+Welch ANOVA: *F*(`r round(welch_irk$parameter[1])`, `r round(welch_irk$parameter[2], 1)`) =
+`r round(welch_irk$statistic, 2)`, *p* `r p_degeri(welch_irk$p.value)`
+Kruskal–Wallis: *H*(`r kruskal_irk$parameter`) = `r round(kruskal_irk$statistic, 2)`,
+*p* `r p_degeri(kruskal_irk$p.value)`
+-->
 <!-- ANOVA tablosu + eta kare; artık grafikleri, Shapiro–Wilk, Levene;
      gerekirse Welch ANOVA; post-hoc (Tukey / Games–Howell);
      Kruskal–Wallis (+ Dunn); ortalama ve %95 GA grafiği. -->
 
-# Korelasyon ve Basit Doğrusal Regresyon
+# Korelasyon ve Basit Do  ğrusal Regresyon
 
 <!-- Serpilme grafiği; Pearson + Spearman; lm() ve yorumu; confint();
      plot(model) ile artık analizi; predict() ile güven ve kestirim aralığı;
