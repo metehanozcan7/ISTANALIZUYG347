@@ -51,6 +51,9 @@ degisken_tablosu <- data.frame(
   )
 )
 
+degisken_tablosu <- degisken_tablosu |>
+  dplyr::filter(degisken %in% names(veri))
+
 View(degisken_tablosu)
 
 # Sayısal değişkenlerin betimsel istatistikleri

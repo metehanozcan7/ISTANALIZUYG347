@@ -282,7 +282,15 @@ ggplot(risk_frekansi, aes(x = risk_sayisi, y = adet)) +
 #| fig-cap: "Annenin ırkına göre doğum ağırlığı"
 ggplot(veri, aes(x = race, y = bwt, fill = race)) +
   geom_boxplot(alpha = 0.6, outlier.shape = NA, show.legend = FALSE) +
-  geom_jitter(width = 0.1, alpha = 0.4, show.legend = FALSE) +
+  geom_point(
+  position = position_jitter(
+    width = 0.1,
+    height = 0,
+    seed = 347
+  ),
+  alpha = 0.4,
+  show.legend = FALSE
+) +
   labs(
     title = "Annenin ırkına göre doğum ağırlığı",
     x = "Annenin ırkı",
@@ -313,7 +321,10 @@ Sigara içmeyen annelerin doğum ağırlığı ortalaması içenlerden daha yük
 
 
 ```{r}
-
+#| label: fig-smoke-raincloud
+#| fig-cap: "Sigara kullanımına göre doğum ağırlığının dağılımı"
+#| fig-width: 9
+#| fig-height: 4
 # İçmeyen grubu üst sırada göster.
 rain_gruplar <- c("İçiyor", "İçmiyor")
 
@@ -841,7 +852,7 @@ cohen_d_sigara <- (mean(sigara_icmeyen) - mean(sigara_icen)) / havuzlanmis_ss
 data.frame(
   Test = c("Welch t-testi", "Mann–Whitney U"),
   Istatistik = c(sprintf("t = %.2f", welch_sigara$statistic),
-                 sprintf("W = %.0f", mann_whitney_sigara$statistic)),
+                 sprintf("W = %.1f", mann_whitney_sigara$statistic)),
   sd = c(sprintf("%.1f", welch_sigara$parameter), "–"),
   p = format.pval(c(welch_sigara$p.value, mann_whitney_sigara$p.value),
                   digits = 3, eps = 0.001),
@@ -922,9 +933,9 @@ cramer_v_sigara <- sqrt(
 # İki oranın farkı için %95 GA (İçmiyor − İçiyor), Bölüm 11.8.2
 oran_farki <- prop.test(
   sigara_low_tablo[, "2500 g altı"],
-  rowSums(sigara_low_tablo)
+  rowSums(sigara_low_tablo),
+  correct = FALSE
 )
-
 data.frame(
   Olcut = c("Seçilen test",
             "Ki-kare (sd)",
@@ -1119,12 +1130,29 @@ data.frame(
 
 
 ```{r}
-#| label: tbl-games-howell
-#| tbl-cap: "Games–Howell ikili karşılaştırmaları (varyans eşitliği varsaymaz)"
-rstatix::games_howell_test(veri, bwt ~ race) |>
-  select(group1, group2, estimate, conf.low, conf.high, p.adj) |>
-  knitr::kable(digits = 3,
-               col.names = c("Grup 1", "Grup 2", "Fark", "GA alt", "GA üst", "Düzeltilmiş p"))
+#| label: tbl-tukey-irk
+#| tbl-cap: "Irk gruplarına göre Tukey HSD ikili karşılaştırmaları"
+
+tukey_irk <- TukeyHSD(model_irk, "race")
+
+tukey_tablo <- data.frame(
+  Karsilastirma = rownames(tukey_irk$race),
+  tukey_irk$race,
+  row.names = NULL
+)
+
+knitr::kable(
+  tukey_tablo,
+  digits = 3,
+  col.names = c(
+    "Karşılaştırma",
+    "Ortalama farkı",
+    "GA alt",
+    "GA üst",
+    "Düzeltilmiş p"
+  ),
+  format.args = list(decimal.mark = ",")
+)
 ```
 
 Tek yönlü ANOVA sonucunda gruplar arası fark bulunduğundan, Levene varyans homojenliği ????? Games-Howell ikili karşılaştırma testi uygulanmıştır. Test sonucu olarak beyazların bebek doğum ağırlıklarının diğer gruplardan farklı olduğu ve siyahlar-diğer ırk arasında doğum ağırlığı bakımından farkının olmadığı gözlenmiştir.
@@ -1154,7 +1182,7 @@ Kruskal–Wallis: *H*(`r kruskal_irk$parameter`) = `r round(kruskal_irk$statisti
      gerekirse Welch ANOVA; post-hoc (Tukey / Games–Howell);
      Kruskal–Wallis (+ Dunn); ortalama ve %95 GA grafiği. -->
 
-# Korelasyon ve Basit Do  ğrusal Regresyon
+# Korelasyon ve Basit Doğrusal Regresyon
 
 <!-- Serpilme grafiği; Pearson + Spearman; lm() ve yorumu; confint();
      plot(model) ile artık analizi; predict() ile güven ve kestirim aralığı;
@@ -1200,16 +1228,24 @@ reg_spearman <- cor.test(
   veri$lwt_kg, veri$bwt, method = "spearman", exact = FALSE
 )
 
-knitr::kable(data.frame(
-  Yöntem = c("Pearson", "Spearman"),
-  Katsayı = reg_sayi(c(reg_pearson$estimate, reg_spearman$estimate), 3),
-  İstatistik = c(
-    paste("t =", reg_sayi(reg_pearson$statistic)),
-    paste("S =", reg_sayi(reg_spearman$statistic, 0))
+knitr::kable(
+  data.frame(
+    Yöntem = c("Pearson", "Spearman"),
+    Katsayı = reg_sayi(
+      c(reg_pearson$estimate, reg_spearman$estimate), 3
+    ),
+    İstatistik = c(
+      paste("t =", reg_sayi(reg_pearson$statistic)),
+      paste("S =", reg_sayi(reg_spearman$statistic, 0))
+    ),
+    `p değeri` = c(
+      reg_p(reg_pearson$p.value),
+      reg_p(reg_spearman$p.value)
+    ),
+    check.names = FALSE
   ),
-  `p değeri` = c(reg_p(reg_pearson$p.value), reg_p(reg_spearman$p.value)),
-  check.names = FALSE
-))
+  row.names = FALSE
+)
 ```
 
 
@@ -1348,9 +1384,20 @@ knitr::kable(
 #| fig-width: 9
 #| fig-height: 7
 
-eski_ayar <- par(mfrow = c(2, 2), mar = c(4.2, 4.2, 2.5, 2))
-plot(grafik_model, which = c(1, 2, 3, 5), sub.caption = "",
-     pch = 16, cex = 0.65, col = "#456471", col.smooth = "#B75340")
+eski_ayar <- par(
+  mfrow = c(2, 2),
+  mar = c(4.2, 4.2, 2.5, 2)
+)
+
+plot(
+  grafik_model,
+  which = c(1, 2, 3, 5),
+  sub.caption = "",
+  pch = 16,
+  cex = 0.65,
+  col = "#456471"
+)
+
 par(eski_ayar)
 ```
 
@@ -1472,64 +1519,6 @@ ggplot(aralik_verisi, aes(y = aralik, colour = aralik)) +
         panel.grid.major.y = element_blank())
 ```
 
-
-```{r}
-#| label: fig-dn-smoke-raincloud
-#| fig-cap: "Sigara gruplarında doğum ağırlığı: yarım yoğunluk, ham gözlemler, ortanca ve çeyrekler"
-#| fig-width: 9
-#| fig-height: 4
-
-library(ggplot2)
-
-rain_veri <- veri[complete.cases(veri[c("smoke", "bwt")]), ]
-gruplar <- split(rain_veri$bwt, rain_veri$smoke, drop = TRUE)
-grup_adlari <- names(gruplar)
-konumlar <- setNames(rev(seq_along(gruplar)), grup_adlari)
-rain_veri$konum <- unname(konumlar[as.character(rain_veri$smoke)])
-ortak_bant <- bw.nrd0(rain_veri$bwt)
-
-yogunluk <- do.call(rbind, lapply(grup_adlari, function(grup) {
-  x <- gruplar[[grup]]
-  egri <- density(x, bw = ortak_bant, from = min(x), to = max(x), n = 256)
-  data.frame(grup = grup, bwt = egri$x, yogunluk = egri$y,
-             konum = unname(konumlar[grup]))
-}))
-yogunluk$yukseklik <- 0.34 * yogunluk$yogunluk / max(yogunluk$yogunluk)
-
-ceyrekler <- t(vapply(gruplar, quantile, numeric(3), probs = c(.25, .5, .75)))
-rain_ozet <- data.frame(
-  konum = unname(konumlar), alt = ceyrekler[, 1],
-  ortanca = ceyrekler[, 2], ust = ceyrekler[, 3]
-)
-renkler <- setNames(c("#137D76", "#B85640"), grup_adlari)
-
-ggplot() +
-  geom_ribbon(data = yogunluk,
-              aes(bwt, ymin = konum + .08, ymax = konum + .08 + yukseklik,
-                  fill = grup), alpha = .25) +
-  geom_line(data = yogunluk, aes(bwt, konum + .08 + yukseklik, colour = grup),
-            linewidth = .65) +
-  geom_point(data = rain_veri, aes(bwt, konum - .17, colour = smoke),
-             position = position_jitter(width = 0, height = .07, seed = 347),
-             alpha = .65, size = 1.6) +
-  geom_segment(data = rain_ozet, aes(x = alt, xend = ust, y = konum, yend = konum),
-               colour = "#173643", linewidth = .9) +
-  geom_point(data = rain_ozet, aes(ortanca, konum), shape = 23,
-             size = 3.2, fill = "white", colour = "#173643") +
-  scale_fill_manual(values = renkler) +
-  scale_colour_manual(values = renkler) +
-  scale_y_continuous(
-    breaks = unname(konumlar),
-    labels = paste0(grup_adlari, " (n = ", lengths(gruplar), ")"),
-    expand = expansion(add = .14)
-  ) +
-  scale_x_continuous(labels = scales::label_number(big.mark = ".", decimal.mark = ",")) +
-  labs(title = "Sigara kullanımına göre doğum ağırlığı",
-       x = "Doğum ağırlığı (g)", y = NULL) +
-  theme_minimal(base_size = 12) +
-  theme(legend.position = "none", panel.grid.minor = element_blank(),
-        panel.grid.major.y = element_blank())
-```
 
 # Sonuç
 
