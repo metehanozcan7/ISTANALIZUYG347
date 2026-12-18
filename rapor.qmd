@@ -1,10 +1,10 @@
 ---
-title: "BAŞLIK: Verinizi ve Sorunuzu Anlatan Bir Başlık"
-subtitle: "İST347 Dönem Ödevi — Grup_01"
+title: "Bebeklerin Doğum Ağırlığında Annelerin Etkisi"
+subtitle: "İST347 Dönem Ödevi — Grup01"
 author:
   - "Sarp Sağıcı (2240329042)"
   - "Metehan Özcan (2240329011)"
-  - "Çağrı Orkun Okatan(2210329094)"
+  - "Çağrı Orkun Okatan (2210329094)"
 date: today
 date-format: "D MMMM YYYY"
 lang: tr
@@ -404,8 +404,6 @@ veri |>
          xaxis = list(title = "Risk etmeni sayısı"),
          yaxis = list(title = "Doğum ağırlığı (gram)"))
 ```
-
-[YORUM: @fig-yas-etkilesimli. Anne yaşı ile doğum ağırlığı arasında belirgin bir örüntü var mı? Diğerlerinden uzakta duran bir nokta var mı? Üzerine gelince ne görüyorsunuz?]
 
 # Betimsel İstatistikler
 
@@ -823,7 +821,7 @@ Cramér'in *V*'si = `r round(cramer_v_sigara, 2)`)
 
 # Üç ya da Daha Fazla Grubun Karşılaştırılması
 
-**Soru 2:** [Bölüm 1'deki 2. araştırma sorunuzu buraya aynen yazın.]
+**Soru 2:** Bebeklerin doğum ağırlıkları, annelerin ırklarına göre farklılık gösteriyor mu?
 
 - $H_0$: Üç ırk grubunun ortalama doğum ağırlıkları eşittir ($\mu_{\text{Beyaz}} = \mu_{\text{Siyah}} = \mu_{\text{Diğer}}$).
 - $H_1$: En az bir grubun ortalama doğum ağırlığı diğerlerinden farklıdır.
@@ -964,22 +962,7 @@ data.frame(
      diğerini silebilirsiniz. ANOVA anlamlı değilse post-hoc gerekmez:
      bu parçaları silip bunu bir cümleyle belirtin. -->
 
-```{r}
-#| label: tbl-tukey
-#| tbl-cap: "Tukey HSD ikili karşılaştırmaları (ortalama farkı, gram)"
-tukey_irk <- TukeyHSD(model_irk)$race
 
-data.frame(
-  Karsilastirma = rownames(tukey_irk),
-  Fark = tukey_irk[, "diff"],
-  GA_alt = tukey_irk[, "lwr"],
-  GA_ust = tukey_irk[, "upr"],
-  p = format.pval(tukey_irk[, "p adj"], digits = 3, eps = 0.001),
-  row.names = NULL
-) |>
-  knitr::kable(digits = 1,
-               col.names = c("Karşılaştırma", "Fark", "GA alt", "GA üst", "Düzeltilmiş p"))
-```
 
 ```{r}
 #| label: tbl-games-howell
@@ -990,7 +973,7 @@ rstatix::games_howell_test(veri, bwt ~ race) |>
                col.names = c("Grup 1", "Grup 2", "Fark", "GA alt", "GA üst", "Düzeltilmiş p"))
 ```
 
-[YORUM: Hangi grup çiftleri arasında fark var? Farkın yönü ve büyüklüğü (gram olarak) ne?]
+Tek yönlü ANOVA sonucunda gruplar arası fark bulunduğundan, Levene varyans homojenliği ????? Games-Howell ikili karşılaştırma testi uygulanmıştır. Test sonucu olarak beyazların bebek doğum ağırlıklarının diğer gruplardan farklı olduğu ve siyahlar-diğer ırk arasında doğum ağırlığı bakımından farkının olmadığı gözlenmiştir.
 
 ```{r}
 #| label: tbl-dunn
