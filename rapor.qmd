@@ -44,73 +44,115 @@ YÖNERGE NOTLARI
 
 <!-- Verinin kaynağı, birimi, gözlem ve değişken sayısı. Sayılar satır içi kodla. -->
 
-Veri kümemiz ABD’de Baystate Tıp Merkezi’nde (Springfield, 1986) doğan bebeklerin doğum ağırlığı ve annelerine ait risk etmenlerni içermektedir.
-Veri `r nrow(ham_veri)` gözlem ve `r ncol(ham_veri)` değişkenden oluşmaktadır.
-Çalışmada ek olarak `r sum(c("lwt_kg", "bdm", "bwt_grup", "risk_etmeni_sayisi") %in% names(veri))` türetilmiş değişken kullanılmıştır.
+Bu çalışmada R programındaki MASS paketinde bulunan `birthwt` veri kümesi kullanılmıştır. Veriler 1986 yılında ABD'nin Massachusetts eyaletinde bulunan Springfield Baystate Tıp Merkezi'nde toplanmıştır. Veri kümesi, bebeklerin doğum ağırlıkları ile annelerine ait demografik ve sağlıkla ilgili özellikleri içermektedir. Her gözlem bir anne-bebek çiftini temsil etmektedir.
+
+Ham veri kümesi `r nrow(ham_veri)` gözlem ve `r ncol(ham_veri)` değişkenden oluşmaktadır. Veri hazırlama sürecinde `r length(setdiff(names(veri), names(ham_veri)))` yeni değişken türetilmiştir. Veri hazırlama işlemleri sonucunda analizlerde kullanılan veri kümesi `r nrow(veri)` gözlem ve `r ncol(veri)` değişkenden oluşmaktadır.
 
 <!-- Kullanılan değişkenlerin tablosu: ad, anlam, birim, tür -->
 
-| Değişken | Anlamı | Birim | Tür |
-|----------|--------|-------|-----|
-| `bwt` | Bebeğin doğum ağırlığı | gram | Sayısal |
-| `lwt_kg` | Annenin hamilelik öncesi son ağırlığı (`lwt` lbs'den dönüştürüldü) | kg | Sayısal |
-| `age` | Annenin yaşı | yıl | Sayısal |
-| `smoke` | Annenin gebelikte sigara içme durumu | İçmiyor / İçiyor | Faktör |
-| `race` | Annenin ırkı | Beyaz / Siyah / Diğer | Faktör |
-| `low` | Bebeğin 2500 g altında doğup doğmadığı | 2500 g ve üzeri / 2500 g altı | Faktör |
-| `ht` | Annede hipertansiyon öyküsü | Yok / Var | Faktör |
-| `ui` | Annede rahim hassasiyeti | Yok / Var | Faktör |
-| `ptl` | Önceki erken doğum sayısı | adet | Sayısal |
-| `bdm` | Bebek ağırlığı / anne ağırlığı × 10 | oran | Sayısal |
-| `risk_etmeni_sayisi` | Sigara, hipertansiyon, rahim hassasiyeti ve erken doğum öyküsünden kaçının bulunduğu | adet (0–4) | Sayısal |
+| Değişken | Anlamı | Birim / Düzey | Tür |
+|----------|--------|---------------|-----|
+| `bwt` | Bebeğin doğum ağırlığı | Gram | Sayısal sürekli |
+| `age` | Annenin yaşı | Yıl | Sayısal |
+| `lwt` | Annenin son adet dönemindeki ağırlığı | Libre | Sayısal sürekli |
+| `lwt_kg` | Anne ağırlığının kilogram karşılığı | Kilogram | Sayısal sürekli |
+| `log_lwt_kg` | Anne ağırlığının doğal logaritması | Logaritmik ölçek | Sayısal sürekli |
+| `smoke` | Gebelikte sigara kullanımı | İçmiyor / İçiyor | Nominal faktör |
+| `race` | Annenin ırk kategorisi | Beyaz / Siyah / Diğer | Nominal faktör |
+| `low` | Düşük doğum ağırlığı durumu | 2500 g ve üzeri / 2500 g altı | İkili faktör |
+| `ht` | Annede hipertansiyon öyküsü | Yok / Var | İkili faktör |
+| `ui` | Uterus irritabilitesi | Yok / Var | İkili faktör |
+| `ptl` | Önceki erken doğum eylemi sayısı | Adet | Sayısal kesikli |
+| `bdm` | Bebek ve anne ağırlıklarının kilogram cinsinden oranının 10 katı | Boyutsuz | Sayısal sürekli |
+| `bwt_grup` | Doğum ağırlığının belirli aralıklara ayrılması | Gram aralıkları | Sıralı faktör |
+| `risk_etmeni_sayisi` | Annede bulunan risk etmenlerinin toplam sayısı | Adet (0–4) | Sayısal kesikli |
 
-: Kullanılan değişkenler {#tbl-degiskenler}
+: Analizde kullanılan değişkenler ve özellikleri {#tbl-degiskenler}
 
 **Araştırma soruları**
 
 1. Gebelikte sigara içen ve içmeyen annelerin bebeklerinin doğum ağırlıkları arasında fark var mı?
 2. Bebeklerin doğum ağırlıkları, annelerin ırk kategorilerine göre farklılık gösteriyor mu?
-3. Anne ağırlığı ile bebeğin doğum ağırlığı arasında anlamlı bir ilişki var mı? (?)
+3. Anne ağırlığı ile bebeğin doğum ağırlığı arasında anlamlı bir ilişki var mı?
 
 # Veri Hazırlama
 
 <!-- hazirlik.R dosyasında ne yaptığınızı açıklayın: seçilen değişkenler,
      faktör dönüşümleri, türetilen değişken(ler), eksik veri kararı ve gerekçesi. -->
 
-**Değişken seçimi** \
-Değişken tablosundaki değişkenler seçilmiştir. ftv (doktor ziyaret sayısı) değişkenini analizdeki sorularımıza etkisi olmayacağından dışarda bıraktık.
+**Değişken seçimi**
 
-**Faktör dönüşümleri** \
-`smoke`, `race`, `low`, `ht`, `ui` değişkenleri etiketli faktöre çevrildi. Etiketler sırasıyla; \
-`smoke` -> içiyor, içmiyor\
-`race` -> beyaz, siyah, diğer\
-`low`  ->  2500g altı, 2500g üstü \
-`ht` ve `ui` -> var, yok
+Araştırma soruları doğrultusunda `dplyr::select()` fonksiyonu ile kullanılacak değişkenler seçilmiştir. Gebeliğin ilk üç ayındaki doktor ziyareti sayısını gösteren `ftv` değişkeni araştırma sorularının kapsamı dışında kaldığı için analize dahil edilmemiştir.
 
-**Türetilen değişkenler**\
-`lwt_kg`: Annenin gebelik öncesi son ağırlığının kilogram karşılığı\
-`bdm`: Bebek ağırlığının anne ağırlığına oranı, sağlıklı ölçeklendirme için 10 ile çarpıldı. 3. soru için kullanılacak\
-`bwt_grup`: Doğum ağırlığının belirlenen aralıklara ayrılmış grubu\
-`risk_etmenleri_sayisi`: Sigara, hipertansiyon, rahim irritabilitesi ve önceki erken doğum etkenlerinden kaç tanesine sahip olduğu. Bebek ağırlığı annenin teşkil ettiği risklerden etkileniyor mu?
+**Faktör dönüşümleri**
 
-**Eksik değerler**\
-Veri kümemizde `r sum(is.na(ham_veri))` eksik değer vardır. Tekrar eden `r nrow(ham_veri) - nrow(veri)` gözlem bulunup veriden çıkarılmıştır.
+Sayısal olarak kodlanmış kategorik değişkenler `factor()` fonksiyonu kullanılarak etiketli faktörlere dönüştürülmüştür.
+
+- `smoke`: İçmiyor / İçiyor
+- `race`: Beyaz / Siyah / Diğer
+- `low`: 2500 g ve üzeri / 2500 g altı
+- `ht`: Yok / Var
+- `ui`: Yok / Var
+
+**Türetilen değişkenler**
+
+- `lwt_kg`: Annenin son adet dönemindeki ağırlığı 0,45359237 katsayısıyla çarpılarak libre biriminden kilogram birimine dönüştürülmüştür.
+
+- `bdm`: Bebek ağırlığı kilogram birimine dönüştürülerek anne ağırlığına bölünmüş ve elde edilen oran 10 ile çarpılmıştır.
+
+- `bwt_grup`: Doğum ağırlığı `cut()` fonksiyonu ile sekiz ağırlık aralığına ayrılarak sıralı faktör oluşturulmuştur.
+
+- `risk_etmeni_sayisi`: Sigara kullanımı, hipertansiyon öyküsü, uterus irritabilitesi ve önceki erken doğum eylemi öyküsünün bulunma durumları toplanarak 0 ile 4 arasında değer alabilen bir değişken oluşturulmuştur.
+
+- `log_lwt_kg`: Anne ağırlığının doğal logaritması alınarak yeni bir sayısal değişken türetilmiştir.
+
+**Eksik değerler**
+
+Ham veri kümesindeki eksik değerler `is.na()` fonksiyonu kullanılarak incelenmiştir. Toplam `r sum(is.na(ham_veri))` eksik değer bulunduğundan eksik veri nedeniyle gözlem çıkarma veya değer atama işlemi uygulanmamıştır.
 
 
 ```{r}
 #| label: tbl-eksik
-#| tbl-cap: "Ham veride değişkenlere göre eksik değer sayısı"
+#| tbl-cap: "Ham veri kümesindeki değişkenlerin eksik değer sayıları"
 #| code-fold: true
-sec_ham <- ham_veri |>
-  dplyr::select(low, age, lwt, race, smoke, ptl, ht, ui, bwt)
 
-data.frame(Degisken = names(sec_ham),
-           Eksik = colSums(is.na(sec_ham)),
-           row.names = NULL) |>
-  knitr::kable()
+eksik_tablo <- data.frame(
+  Değişken = names(ham_veri),
+  `Eksik değer sayısı` = colSums(is.na(ham_veri)),
+  `Eksik değer yüzdesi (%)` =
+    100 * colMeans(is.na(ham_veri)),
+  check.names = FALSE,
+  row.names = NULL
+)
+
+knitr::kable(eksik_tablo, digits = 2)
 ```
 
 Hiçbir değişken için eksik değer yoktur.
+
+**Tekrarlayan gözlemlerin kontrolü**
+
+```{r}
+#| label: tbl-tekrar-kontrol
+#| tbl-cap: "Tekrarlayan gözlemlerin kontrolü ve analiz veri kümesinin oluşturulması"
+
+tekrar_kontrol <- data.frame(
+  İşlem = c(
+    "Ham veri kümesindeki gözlem sayısı",
+    "Özgün değişkenlerin tamamında eşleşen ek kayıt sayısı",
+    "Analiz dışında bırakılan kayıt sayısı",
+    "Analizde kullanılan gözlem sayısı"
+  ),
+  Sayı = c(
+    nrow(ham_veri),
+    sum(duplicated(ham_veri)),
+    nrow(ham_veri) - nrow(veri),
+    nrow(veri)
+  )
+)
+
+knitr::kable(tekrar_kontrol)
+```
 
 ```{r}
 #| label: tbl-turler
@@ -129,15 +171,16 @@ data.frame(Degisken = names(veri),
 ```{r}
 #| label: fonksiyon
 ortalama_agirlik <- function(agirliklar) {
+
   if (!is.numeric(agirliklar)) {
     stop("Doğum ağırlıkları sayısal olmalıdır.")
   }
-  
+
   if (all(is.na(agirliklar))) {
     stop("Ortalama için en az bir geçerli doğum ağırlığı gerekir.")
   }
-  
-  round(mean(agirliklar, na.rm = TRUE), 1)
+
+  mean(agirliklar, na.rm = TRUE)
 }
 
 p_degeri <- function(p) {
@@ -472,7 +515,7 @@ betim_sigara <- veri |>
   dplyr::group_by(smoke) |>
   dplyr::summarise(
     n = dplyr::n(),
-    Ortalama = mean(bwt),
+   Ortalama = ortalama_agirlik(bwt),
     SS = sd(bwt),
     Ortanca = median(bwt),
     ÇAG = IQR(bwt),
@@ -944,7 +987,7 @@ ozet_irk <- veri |>
   group_by(race) |>
   summarise(
     n = n(),
-    ortalama = mean(bwt),
+    ortalama = ortalama_agirlik(bwt),
     standart_sapma = sd(bwt),
     ortanca = median(bwt),
     cag = IQR(bwt),
