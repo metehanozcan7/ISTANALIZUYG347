@@ -234,7 +234,7 @@ ggplot(veri, aes(x = bwt)) +
 ```
 
 [YORUM: @fig-bwt-dagilim. Dağılım simetrik mi, çarpık mı? Değerlerin çoğu nerede toplanıyor? 2500 g sınırının solunda ne kadar bebek var?]
-
+**Yorum:** @fig-bwt-dagilim'da görüldüğü üzere dağılım sola çarpık olup değerlerin (burda satı içi kodla 2500gdan büyük ve küçük doğanlar sayısı alnıcak) .. kadarı 2500g dan ağır, ... kadarı hafif çıkmıştır. Hafif olanların da .. kadarı 2000g-2500g arasındandır. Bebek ağırlıklarının gruplandırıalrak incelenmesi daha anlamlı olabilir.
 
 
 ```{r}
@@ -254,6 +254,8 @@ ggplot(yas_frekansi, aes(x = age, y = adet)) +
   ) +
   theme_minimal(base_size = 12)
 ```
+
+**Yorum:** @fig-anne-yasi-frekans'da da görüldüğü üzere 45(satır içi kod) aykırı değer olmakla beraber, anne yaşları normale yakın dağılmaktadır. Araştırma sorualrımızda anne yaşı kullanılamyacaktır.
 
 ```{r}
 #| label: fig-risk-sayisi-frekans
@@ -276,6 +278,8 @@ ggplot(risk_frekansi, aes(x = risk_sayisi, y = adet)) +
   ) +
   theme_minimal(base_size = 12)
 ```
+
+**Yorum:*@fig-risk-sayisi-frekans'deki grafiğimiz ürettiğimiz `risk_sayisi` nın frekans tablosudur. Beklenildiği üzere risk sayısı artışına göre azalmıştır.
 
 ```{r}
 #| label: fig-irk-kutu
@@ -301,6 +305,8 @@ ggplot(veri, aes(x = race, y = bwt, fill = race)) +
 
 [YORUM: @fig-irk-kutu. Gruplar arasında ortanca ve yayılım farkı görünüyor mu? Grup büyüklükleri benzer mi? Bu, Bölüm 8'deki ANOVA için ilk izlenim.]
 
+**Yorum:** @fig-irk-kutu'deki grafiklerde görüldüğü üzere ırkı beyaz olan bebeklerin ağırlıklarının ortancası ve yayılımı siyah ve diğer ırklardan fazladır. İstatistiksel olarak doğruluğunu raparun .... aşamasında test edilmektedir. 
+
 ```{r}
 #| label: fig-anne-bebek
 #| fig-cap: "Annenin ağırlığı ile bebeğin doğum ağırlığı, sigara kullanımına göre ayrı panellerde"
@@ -317,7 +323,7 @@ ggplot(veri, aes(x = lwt_kg, y = bwt, color = smoke)) +
   theme(legend.position = "none")
 ``` 
 
-Sigara içmeyen annelerin doğum ağırlığı ortalaması içenlerden daha yüksek. Ancak bu farkın sebebi sigara içenlerin doğum ağırlığı mı düşük, yoksa sigara içen annelerin kilosunda görülen değişiklikten mi etkilendiği bilinmiyor. 
+**Yorum** @fig-anne-bebek'ya göre sigara içmeyen annelerin doğum ağırlığı ortalaması içenlerden daha yüksek. Ancak bu farkın sebebi sigara içenlerin doğum ağırlığı mı düşük, yoksa sigara içen annelerin kilosunda görülen değişiklikten mi etkilendiği bilinmiyor. 
 
 
 ```{r}
@@ -423,6 +429,8 @@ ggplot() +
   )
 ``` 
 
+**Yorum:** @fig-smoke-raincloud'deki grafik sonucu bebek ağırlığının, annenin sigara kullanımıyla değiştiği görülebilmektedir. Anlamlı olup olmadığı raporun .... bölümünde test edilmiştir.
+
 ```{r}
 #| label: fig-irk-sigara
 #| fig-cap: "Irk ve sigara kullanımına göre anne sayıları"
@@ -444,6 +452,7 @@ ggplot(veri, aes(x = race, fill = smoke)) +
 ```
 
 [YORUM: @fig-irk-sigara. Sigara içme oranı ırk gruplarında benzer mi? Benzer değilse, Soru 1 ve Soru 2'nin sonuçlarını yorumlarken bu neden önemli olabilir?]
+**Yorum:**@fig-irk-sigara'de görüldüğü üzere sigara içme oranları beyaz ve siyah annelerde yakın ama diğer ırklardaki annelerde belirgin şekilde azdır. devamına bir şey yazamadım bakalım buraya 
 
 ```{r}
 #| label: fig-risk-keman
@@ -458,6 +467,8 @@ veri |>
          xaxis = list(title = "Risk etmeni sayısı"),
          yaxis = list(title = "Doğum ağırlığı (gram)"))
 ```
+
+**Yorum:** @fig-risk-keman'daki etkileşim grafiği üzerinde de gördüğünüz üzere ortalama bebek ağırlığı risk etmeni sayısı arttıkça azalmaktadır. Bu azalma miktarının anlamlılık ve büyüklü test edilmelidir.
 
 # Betimsel İstatistikler
 
