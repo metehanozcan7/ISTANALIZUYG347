@@ -46,7 +46,7 @@ YÖNERGE NOTLARI
 
 Bu çalışmada R programındaki MASS paketinde bulunan `birthwt` veri kümesi kullanılmıştır. Veriler 1986 yılında ABD'nin Massachusetts eyaletinde bulunan Springfield Baystate Tıp Merkezi'nde toplanmıştır. Veri kümesi, bebeklerin doğum ağırlıkları ile annelerine ait demografik ve sağlıkla ilgili özellikleri içermektedir. Her gözlem bir anne-bebek çiftini temsil etmektedir.
 
-Ham veri kümesi `r nrow(ham_veri)` gözlem ve `r ncol(ham_veri)` değişkenden oluşmaktadır. Veri hazırlama sürecinde `r length(setdiff(names(veri), names(ham_veri)))` yeni değişken türetilmiştir. Veri hazırlama işlemleri sonucunda analizlerde kullanılan veri kümesi `r nrow(veri)` gözlem ve `r ncol(veri)` değişkenden oluşmaktadır.
+Ham veri kümesi `r nrow(ham_veri)` gözlem ve `r ncol(ham_veri)` değişkenden oluşmaktadır. Veri hazırlama sürecinde `r length(setdiff(names(veri), names(ham_veri)))` yeni değişken türetilmiştir. Veri hazırlama işlemleri sonucunda analizlerde kullanılan veri kümesi `r nrow(veri)` gözlem ve `r ncol(veri)` değişkenden oluşmaktadır. Tekrar eden `r nrow(ham_veri)-nrow(veri)` gözlem analizden çıkarılmıştır.
 
 <!-- Kullanılan değişkenlerin tablosu: ad, anlam, birim, tür -->
 
@@ -827,7 +827,7 @@ data.frame(
   knitr::kable(col.names = c("Kontrol", "İstatistik", "p"))
 ```
 
-Sigara içen ve içmeyen annelerin bebek ağırlıkları için yapılan Shapiro-Wilk normallik testlerinde p değeri 0.05'ten büyüktür. Bu sebeple normallik için yokluk hipotezi reddedilemez. Gözlemlerin normal dağıldığı söylenebilir. Varyansların oranı için F değeri 1.31'dir ve p değeri 0.05'ten büyük olduğundan varyansların eşitliği için yokluk hipotezi reddedilemez. Varyansların eşit olduğu yüzde 95 güven düzeyinde söylenebilir.
+Sigara içen ve içmeyen annelerin bebek ağırlıkları için yapılan Shapiro-Wilk normallik testlerinde p değeri 0.05'ten büyüktür. Bu sebeple normallik için yokluk hipotezi reddedilemez. Gözlemlerin normal dağıldığı söylenebilir. Varyansların oranı için F değeri `r sprintf("%.2f", varyans_sigara$statistic)`'dir ve p değeri (p = `r format.pval(varyans_sigara$p.value, digits = 3, eps = 0.001)`) 0.05'ten büyük olduğundan varyansların eşitliği için yokluk hipotezi reddedilemez. Varyansların eşit olduğu yüzde 95 güven düzeyinde söylenebilir.
 
 **Testler**
 
