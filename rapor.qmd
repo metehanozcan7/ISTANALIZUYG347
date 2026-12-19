@@ -234,8 +234,7 @@ ggplot(veri, aes(x = bwt)) +
 ```
 
 [YORUM: @fig-bwt-dagilim. Dağılım simetrik mi, çarpık mı? Değerlerin çoğu nerede toplanıyor? 2500 g sınırının solunda ne kadar bebek var?]
-**Yorum:** @fig-bwt-dagilim'da görüldüğü üzere dağılım sola çarpık olup değerlerin (burda satı içi kodla 2500gdan büyük ve küçük doğanlar sayısı alnıcak) .. kadarı 2500g dan ağır, ... kadarı hafif çıkmıştır. Hafif olanların da .. kadarı 2000g-2500g arasındandır. Bebek ağırlıklarının gruplandırıalrak incelenmesi daha anlamlı olabilir.
-
+**Yorum:** @fig-bwt-dagilim'da görüldüğü üzere dağılım sola çarpık olup bebeklerin `r sum(veri$bwt >= 2500)` tanesi 2500 g ve üzerinde, `r sum(veri$bwt < 2500)` tanesi ise 2500 g'dan hafif doğmuştur. Hafif olanların `r sum(veri$bwt >= 2000 & veri$bwt < 2500)` tanesi 2000–2500 g arasındadır. Bebek ağırlıklarının gruplandırılarak incelenmesi daha anlamlı olabilir.
 
 ```{r}
 #| label: fig-anne-yasi-frekans
@@ -255,7 +254,7 @@ ggplot(yas_frekansi, aes(x = age, y = adet)) +
   theme_minimal(base_size = 12)
 ```
 
-**Yorum:** @fig-anne-yasi-frekans'da da görüldüğü üzere 45(satır içi kod) aykırı değer olmakla beraber, anne yaşları normale yakın dağılmaktadır. Araştırma sorualrımızda anne yaşı kullanılamyacaktır.
+**Yorum:** @fig-anne-yasi-frekans grafiğinde de görüldüğü üzere `r paste(sort(unique(veri$age[aykiri_bul(veri$age)])), collapse = ", ")` yaşı aykırı değer adayı olmakla beraber, anne yaşları normale yakın dağılmaktadır. Araştırma sorularımızda anne yaşı kullanılmayacaktır.
 
 ```{r}
 #| label: fig-risk-sayisi-frekans
@@ -279,7 +278,7 @@ ggplot(risk_frekansi, aes(x = risk_sayisi, y = adet)) +
   theme_minimal(base_size = 12)
 ```
 
-**Yorum:*@fig-risk-sayisi-frekans'deki grafiğimiz ürettiğimiz `risk_sayisi` nın frekans tablosudur. Beklenildiği üzere risk sayısı artışına göre azalmıştır.
+**Yorum:**@fig-risk-sayisi-frekans'deki grafiğimiz ürettiğimiz `risk_sayisi` nın frekans tablosudur. Beklenildiği üzere risk etmeni sayısı artışına göre kayıt sayısı azalmıştır.
 
 ```{r}
 #| label: fig-irk-kutu
@@ -303,9 +302,9 @@ ggplot(veri, aes(x = race, y = bwt, fill = race)) +
   theme_minimal()
 ```
 
-[YORUM: @fig-irk-kutu. Gruplar arasında ortanca ve yayılım farkı görünüyor mu? Grup büyüklükleri benzer mi? Bu, Bölüm 8'deki ANOVA için ilk izlenim.]
+<!--YORUM: @fig-irk-kutu. Gruplar arasında ortanca ve yayılım farkı görünüyor mu? Grup büyüklükleri benzer mi? Bu, Bölüm 8'deki ANOVA için ilk izlenim.-->
 
-**Yorum:** @fig-irk-kutu'deki grafiklerde görüldüğü üzere ırkı beyaz olan bebeklerin ağırlıklarının ortancası ve yayılımı siyah ve diğer ırklardan fazladır. İstatistiksel olarak doğruluğunu raparun .... aşamasında test edilmektedir. 
+**Yorum:** @fig-irk-kutu'deki grafiklerde görüldüğü üzere ırkı beyaz olan bebeklerin ağırlıklarının ortancası (`r round(median(veri$bwt[veri$race == "Beyaz"]))` g) ve yayılımı siyah (`r round(median(veri$bwt[veri$race == "Siyah"]))` g) ve diğer (`r round(median(veri$bwt[veri$race == "Diğer"]))` g) ırklardan fazladır. İstatistiksel olarak doğruluğunu raparun [8. bölümünde](#sec-anova) test edilmektedir. 
 
 ```{r}
 #| label: fig-anne-bebek
@@ -429,7 +428,7 @@ ggplot() +
   )
 ``` 
 
-**Yorum:** @fig-smoke-raincloud'deki grafik sonucu bebek ağırlığının, annenin sigara kullanımıyla değiştiği görülebilmektedir. Anlamlı olup olmadığı raporun .... bölümünde test edilmiştir.
+**Yorum:** @fig-smoke-raincloud'deki grafik sonucu bebek ağırlığının, annenin sigara kullanımıyla değiştiği görülebilmektedir. Anlamlı olup olmadığı raporun [7.1 ve 7.2  bölümünde](#sec-anova) test edilmiştir.
 
 ```{r}
 #| label: fig-irk-sigara
@@ -451,8 +450,8 @@ ggplot(veri, aes(x = race, fill = smoke)) +
   theme_minimal()
 ```
 
-[YORUM: @fig-irk-sigara. Sigara içme oranı ırk gruplarında benzer mi? Benzer değilse, Soru 1 ve Soru 2'nin sonuçlarını yorumlarken bu neden önemli olabilir?]
-**Yorum:**@fig-irk-sigara'de görüldüğü üzere sigara içme oranları beyaz ve siyah annelerde yakın ama diğer ırklardaki annelerde belirgin şekilde azdır. devamına bir şey yazamadım bakalım buraya 
+<!--YORUM: @fig-irk-sigara. Sigara içme oranı ırk gruplarında benzer mi? Benzer değilse, Soru 1 ve Soru 2'nin sonuçlarını yorumlarken bu neden önemli olabilir?-->
+**Yorum:**@fig-irk-sigara'de görüldüğü üzere sigara içme oranları beyaz ve siyah annelerde yakın ama diğer ırklardaki annelerde belirgin şekilde azdır. 2. sorumuz için alt test gerekebilir.
 
 ```{r}
 #| label: fig-risk-keman
@@ -984,7 +983,7 @@ ggplot(veri, aes(x = smoke, fill = low)) +
   theme_minimal()
 ```
 
-[YORUM:]
+**Yorum:** Testlerimiz sonucunda ve @fig-sigara-low'deki grafikte görüldüğü üzere sigara kullanımının bebeklerin doğum ağırlığında (satır içi kodla ne kadar etkisi var)  miktar bir etken olduğu %95(bunu da satırr içi kod yapabilriz) anlamlılık düzeyinde söylenebilir.
 
 <!-- Kullanılacak sayı parçaları (cümleye yerleştirince bu yorumu silin):
 İçmeyenlerde düşük ağırlık: %`r round(sigara_low_yuzde["İçmiyor", "2500 g altı"], 1)`
@@ -1030,6 +1029,7 @@ knitr::kable(
 ```
 
 [YORUM: @tbl-irk-ozet hakkında 1–2 cümle.]
+**Yorum:** @tbl-irk-ozet'de gözüktüğü üzere ortalama ve ortancalarını incelediğimiz zaman siyah ve diğer grubu ortak özellikte, beyaz ırk grubu ise farklılık göstermekte. Ayriyeten de siyahın güven aralığının fazla olmasından dolayı kendi içinde dağılımının geniş olduğu ve ya aykırı değer içerdiği söylenebilir.
 
 ```{r}
 #| label: fig-irk-ga
@@ -1048,6 +1048,7 @@ ggplot(ozet_irk, aes(x = race, y = ortalama)) +
 ```
 
 [YORUM: @fig-irk-ga. Güven aralıkları örtüşüyor mu? Hangi grup diğerlerinden ayrışıyor gibi görünüyor?]
+**Yorum:**@fig-irk-ga'deki grafikte gözüktüğü üzere siyah ve diğer gruplarının güven aralıkları örtüşüyor ve beyaz ırk grubu bu ikisinden ayrışıyor. Beyaz ırk grubunun diğer 2 gruptan ayrıştığı gözlemlenebilir anlamlılığı aşağıdaki testlerde test edilmiştir.
 
 **Tek yönlü ANOVA**
 
@@ -1757,7 +1758,7 @@ knitr::kable(
 
 | Üye | Yaptığı bölümler / katkısı |
 |-----|----------------------------|
-| Ad Soyad | ... |
+| Çağrı Orkun OKATAN | B4 yorumları/genel olarak grafik yorumları/ | %
 | Ad Soyad | ... |
 
 ## Yapay Zekâ Kullanım Beyanı {.unnumbered}
@@ -1765,7 +1766,7 @@ knitr::kable(
 <!-- Birini seçin ve gerekiyorsa doldurun. -->
 
 - [ ] Bu çalışmada yapay zekâ aracı kullanılmamıştır.
-- [ ] Kod yazımında şu araç(lar) şu amaçla kullanılmıştır: ...
+- [ ] Kod yazımında şu araç(lar) şu amaçla kullanılmıştır: Claude,Gemini,Chatgpt; kod yazımı,kod doğruluğu, hazırlık.r , rapor.qmd ve sunum.qmd içindeki kodların geneli ; yorumların içindeki satır içi kodla eklecenek bölümler.
 
 Yorumlar grup üyeleri tarafından yazılmıştır.
 
