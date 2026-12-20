@@ -1,7 +1,7 @@
 ---
-title: "BAŞLIK: Verinizi ve Sorunuzu Anlatan Bir Başlık"
-subtitle: "İST347 Dönem Ödevi — Grup NN"
-author: "Ad Soyad · Ad Soyad · Ad Soyad · Ad Soyad"
+title: "Bebeklerin Doğum Ağırlığında Annelerin Etkisi"
+subtitle: "İST347 Dönem Ödevi — Grup01"
+author: "Sarp Sağıcı · Metehan Özcan · Çağrı Orkun Okatan"
 date: today
 date-format: "D MMMM YYYY"
 lang: tr
@@ -12,65 +12,647 @@ format:
     embed-resources: true
     width: 1280
     height: 720
-    fig-width: 9
-    fig-height: 5
+    margin: 0.06
+    fig-width: 10
+    fig-height: 4.2
     fig-align: center
+    include-in-header:
+      text: |
+        <style>
+          :root {
+            --r-main-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            --r-heading-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            --r-main-font-size: 27px;
+            --r-heading1-size: 1.72em;
+            --r-heading2-size: 1.24em;
+          }
+          .reveal h1, .reveal h2, .reveal h3 {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            font-weight: 700;
+            line-height: 1.18;
+            margin-bottom: 0.35em;
+            color: #172D42;
+          }
+          .reveal {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+          }
+          .reveal section img {
+            max-height: 435px;
+            width: auto !important;
+            display: block;
+            margin: 0 auto;
+          }
+          .reveal .quarto-figure {
+            margin: 0.15em auto;
+          }
+          .reveal table {
+            font-size: 0.68em;
+            line-height: 1.24;
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0.3em auto;
+          }
+          .reveal table th {
+            background-color: #F2F6F8;
+            color: #172D42;
+            font-weight: 700;
+          }
+          .reveal table th, .reveal table td {
+            padding: 0.32em 0.48em;
+            vertical-align: top;
+            border-bottom: 1px solid #D5DEE4;
+          }
+          .slayt-not {
+            font-size: 0.78em;
+            line-height: 1.3;
+            margin-top: 0.35em;
+            text-align: center;
+            color: #2C3E50;
+          }
+        </style>
 execute:
-  echo: false        # Sunumda kod görünmez
+  echo: false
   warning: false
   message: false
 ---
 
 ```{r}
 #| include: false
-source("hazirlik.R")   # Raporla aynı veri
+source("hazirlik.R", encoding = "UTF-8")
+library(patchwork)
+
+# ---------------------------------------------------------------------
+# Sunum yardımcı fonksiyonları (hazirlik.R'de değişiklik yapmadan çalışır)
+# ---------------------------------------------------------------------
+s_alfa <- 0.05
+
+s_sayi <- function(x, basamak = 1) {
+  formatC(unname(x), format = "f", digits = basamak,
+          big.mark = ".", decimal.mark = ",")
+}
+
+s_p <- function(p) {
+  if (p < 0.001) "< 0,001" else paste("=", s_sayi(p, 3))
+}
+
+s_karar <- function(p) {
+  if (p < s_alfa) "reddedilir" else "reddedilemez"
+}
+
+s_ga <- function(alt, ust, basamak = 1) {
+  paste0("[", s_sayi(alt, basamak), "; ", s_sayi(ust, basamak), "]")
+}
+
+s_etki_d <- function(d) {
+  a <- abs(d)
+  if (a < 0.2) "önemsiz" else if (a < 0.5) "küçük" else if (a < 0.8) "orta" else "büyük"
+}
+
+s_etki_v <- function(v) {
+  if (v < 0.1) "önemsiz" else if (v < 0.3) "küçük" else if (v < 0.5) "orta" else "büyük"
+}
+
+s_etki_eta <- function(e) {
+  if (e < 0.01) "önemsiz" else if (e < 0.06) "küçük" else if (e < 0.14) "orta" else "büyük"
+}
+
+s_cift_yaz <- function(x) {
+  if (length(x) == 0) "anlamlı fark bulunan çift yoktur" else paste(x, collapse = ", ")
+}
+
+s_sayim_yaz <- function(x) {
+  tbl <- table(x)
+  paste0(names(tbl), " (", as.integer(tbl), ")", collapse = ", ")
+}
+
+s_carpiklik <- function(x) {
+  m2 <- mean((x - mean(x))^2)
+  if (m2 > 0) mean((x - mean(x))^3) / m2^(3 / 2) else NA_real_
+}
+
+# ---------------------------------------------------------------------
+# Bölüm 6: Dağılım, GA ve bootstrap
+# ---------------------------------------------------------------------
+bwt6      <- veri$bwt[!is.na(veri$bwt)]
+n6        <- length(bwt6)
+ortalama6 <- mean(bwt6)
+ortanca6  <- median(bwt6)
+ga_test6  <- as.numeric(t.test(bwt6, conf.level = 1 - s_alfa)$conf.int)
+dusuk6    <- sum(bwt6 < 2500)
+oran6     <- dusuk6 / n6
+
+set.seed(347)
+tekrar6       <- 10000
+boot_ortanca6 <- replicate(tekrar6, median(sample(bwt6, size = n6, replace = TRUE)))
+ga_boot6      <- quantile(boot_ortanca6, probs = c(s_alfa / 2, 1 - s_alfa / 2), names = FALSE)
+
+# ---------------------------------------------------------------------
+# Bölüm 7.1: İki grup (sigara) ve varsayımlar
+# ---------------------------------------------------------------------
+sigara_karsilastirma <- veri |>
+  dplyr::group_by(smoke) |>
+  dplyr::summarise(
+    n = dplyr::n(),
+    ortalama = mean(bwt),
+    standart_sapma = sd(bwt),
+    ortanca = median(bwt),
+    cag = IQR(bwt),
+    .groups = "drop"
+  ) |>
+  dplyr::mutate(
+    standart_hata = standart_sapma / sqrt(n),
+    alt_sinir = ortalama - qt(1 - s_alfa / 2, df = n - 1) * standart_hata,
+    ust_sinir = ortalama + qt(1 - s_alfa / 2, df = n - 1) * standart_hata
+  )
+
+sigara_icmeyen <- veri$bwt[veri$smoke == "İçmiyor"]
+sigara_icen    <- veri$bwt[veri$smoke == "İçiyor"]
+n_icmeyen      <- length(sigara_icmeyen)
+n_icen         <- length(sigara_icen)
+ortalama_fark_sigara <- ortalama_agirlik(sigara_icmeyen) - ortalama_agirlik(sigara_icen)
+
+normallik_sigara <- veri |>
+  dplyr::group_by(smoke) |>
+  dplyr::summarise(
+    W = unname(shapiro.test(bwt)$statistic),
+    p = shapiro.test(bwt)$p.value,
+    .groups = "drop"
+  )
+normal_sigara <- all(normallik_sigara$p >= s_alfa)
+
+varyans_sigara      <- var.test(bwt ~ smoke, data = veri)
+varyans_esit_sigara <- varyans_sigara$p.value >= s_alfa
+
+welch_sigara <- t.test(bwt ~ smoke, data = veri, var.equal = FALSE, conf.level = 1 - s_alfa)
+mann_whitney_sigara <- wilcox.test(
+  bwt ~ smoke, data = veri, exact = FALSE, conf.int = TRUE, conf.level = 1 - s_alfa
+)
+havuzlanmis_ss <- sqrt(
+  ((n_icmeyen - 1) * var(sigara_icmeyen) + (n_icen - 1) * var(sigara_icen)) /
+    (n_icmeyen + n_icen - 2)
+)
+cohen_d_sigara <- ortalama_fark_sigara / havuzlanmis_ss
+testler_uyumlu_sigara <- (welch_sigara$p.value < s_alfa) == (mann_whitney_sigara$p.value < s_alfa)
+
+# ---------------------------------------------------------------------
+# Bölüm 7.2: Kategorik değişkenler (sigara × low)
+# ---------------------------------------------------------------------
+sigara_low_tablo    <- table(Sigara = veri$smoke, Dogum_agirligi = veri$low)
+sigara_low_yuzde    <- prop.table(sigara_low_tablo, margin = 1) * 100
+dusuk_yuzde_icmeyen <- sigara_low_yuzde["İçmiyor", "2500 g altı"]
+dusuk_yuzde_icen    <- sigara_low_yuzde["İçiyor", "2500 g altı"]
+
+ki_kare_sigara <- chisq.test(sigara_low_tablo, correct = FALSE)
+min_beklenen   <- min(ki_kare_sigara$expected)
+fisher_gerekli <- any(ki_kare_sigara$expected < 5)
+
+if (fisher_gerekli) {
+  secilen_test_adi <- "Fisher kesin testi"
+  secilen_test     <- fisher.test(sigara_low_tablo)
+} else {
+  secilen_test_adi <- "Pearson ki-kare testi"
+  secilen_test     <- ki_kare_sigara
+}
+cramer_v_sigara <- sqrt(
+  as.numeric(ki_kare_sigara$statistic) /
+    (sum(sigara_low_tablo) * (min(dim(sigara_low_tablo)) - 1))
+)
+
+# ---------------------------------------------------------------------
+# Bölüm 8: Üç ya da daha fazla grup (ırk) ve varsayımlar
+# ---------------------------------------------------------------------
+ozet_irk <- veri |>
+  dplyr::group_by(race) |>
+  dplyr::summarise(
+    n = dplyr::n(),
+    ortalama = ortalama_agirlik(bwt),
+    standart_sapma = sd(bwt),
+    ortanca = median(bwt),
+    cag = IQR(bwt),
+    .groups = "drop"
+  ) |>
+  dplyr::mutate(
+    standart_hata = standart_sapma / sqrt(n),
+    alt_sinir = ortalama - qt(1 - s_alfa / 2, df = n - 1) * standart_hata,
+    ust_sinir = ortalama + qt(1 - s_alfa / 2, df = n - 1) * standart_hata
+  )
+
+model_irk      <- aov(bwt ~ race, data = veri)
+anova_irk      <- summary(model_irk)[[1]]
+anova_klasik_p <- anova_irk[["Pr(>F)"]][1]
+eta_kare_irk   <- anova_irk[["Sum Sq"]][1] / sum(anova_irk[["Sum Sq"]])
+
+normallik_irk    <- shapiro.test(residuals(model_irk))
+artik_normal_irk <- normallik_irk$p.value >= s_alfa
+
+levene_irk <- car::leveneTest(bwt ~ race, data = veri, center = median)
+levene_p   <- levene_irk[["Pr(>F)"]][1]
+varyans_homojen_irk <- levene_p >= s_alfa
+
+welch_irk   <- oneway.test(bwt ~ race, data = veri, var.equal = FALSE)
+kruskal_irk <- kruskal.test(bwt ~ race, data = veri)
+
+anova_adi   <- if (varyans_homojen_irk) "Klasik ANOVA" else "Welch ANOVA"
+anova_p     <- if (varyans_homojen_irk) anova_klasik_p else welch_irk$p.value
+posthoc_adi <- if (varyans_homojen_irk) "Tukey HSD" else "Games–Howell"
+
+posthoc_ham <- if (varyans_homojen_irk) {
+  rstatix::tukey_hsd(model_irk)
+} else {
+  rstatix::games_howell_test(veri, bwt ~ race)
+}
+anlamli_ciftler <- with(posthoc_ham, paste(group1, "–", group2)[p.adj < s_alfa])
+
+dunn_irk <- rstatix::dunn_test(veri, bwt ~ race, p.adjust.method = "holm")
+dunn_anlamli_ciftler <- with(dunn_irk, paste(group1, "–", group2)[p.adj < s_alfa])
+
+# ---------------------------------------------------------------------
+# Bölüm 9: Korelasyon, doğrusal regresyon ve logaritmik regresyon
+# ---------------------------------------------------------------------
+carpiklik_lwt <- s_carpiklik(veri$lwt_kg)
+
+reg_pearson  <- cor.test(veri$lwt_kg, veri$bwt, method = "pearson")
+reg_spearman <- cor.test(veri$lwt_kg, veri$bwt, method = "spearman", exact = FALSE)
+log_pearson  <- cor.test(veri$log_lwt_kg, veri$bwt, method = "pearson")
+
+grafik_model <- lm(bwt ~ lwt_kg, data = veri)
+egim         <- coef(grafik_model)[["lwt_kg"]]
+r_kare       <- summary(grafik_model)$r.squared
+aic_dogrusal <- AIC(grafik_model)
+
+log_model   <- lm(bwt ~ log_lwt_kg, data = veri)
+log_r_kare  <- summary(log_model)$r.squared
+log_etki_10 <- coef(log_model)[["log_lwt_kg"]] * log(1.10)
+log_p       <- coef(summary(log_model))["log_lwt_kg", "Pr(>|t|)"]
+aic_log     <- AIC(log_model)
+
+yeni_60     <- data.frame(lwt_kg = 60, log_lwt_kg = log(60))
+ga_60_lin   <- predict(grafik_model, newdata = yeni_60, interval = "confidence")
+ki_60_lin   <- predict(grafik_model, newdata = yeni_60, interval = "prediction")
+ga_60_log   <- predict(log_model, newdata = yeni_60, interval = "confidence")
+ki_60_log   <- predict(log_model, newdata = yeni_60, interval = "prediction")
+
+# ---------------------------------------------------------------------
+# Değişken özeti tablosu (Slayt 2)
+# ---------------------------------------------------------------------
+toplam_eksik_ham <- sum(is.na(ham_veri))
+cikarilan_kayit  <- nrow(ham_veri) - nrow(veri)
+
+sunum_degisken_ozet <- data.frame(
+  Değişken = c(
+    "`bwt`",
+    "`lwt_kg`",
+    "`age`",
+    "`smoke`",
+    "`race`",
+    "`low`",
+    "`ht`, `ui`, `ptl`",
+    "`bwt_grup`, `bdm`, `log_lwt_kg`"
+  ),
+  Anlamı = c(
+    "Bebeğin doğum ağırlığı (g)",
+    "Annenin hamilelik öncesi ağırlığı (kg)",
+    "Annenin yaşı (yıl)",
+    "Gebelikte sigara kullanımı",
+    "Annenin ırk kategorisi",
+    "Düşük doğum ağırlığı (< 2.500 g)",
+    "Klinik risk etmenleri",
+    "Türetilen değişkenler"
+  ),
+  Tür = c(
+    "Sayısal sürekli",
+    "Sayısal sürekli",
+    "Sayısal kesikli",
+    "İkili faktör",
+    "Nominal faktör",
+    "İkili faktör",
+    "Faktör / kesikli",
+    "Sıralı / sayısal"
+  ),
+  `Aldığı değerler / Özet` = c(
+    paste0(s_sayi(min(veri$bwt), 0), "–", s_sayi(max(veri$bwt), 0),
+           " g (Ort. ", s_sayi(ortalama6, 0), " g)"),
+    paste0(s_sayi(min(veri$lwt_kg), 1), "–", s_sayi(max(veri$lwt_kg), 1),
+           " kg (Ortanca ", s_sayi(median(veri$lwt_kg), 1), " kg)"),
+    paste0(min(veri$age), "–", max(veri$age),
+           " yıl (Ort. ", s_sayi(mean(veri$age), 1), " yıl)"),
+    s_sayim_yaz(veri$smoke),
+    s_sayim_yaz(veri$race),
+    s_sayim_yaz(veri$low),
+    paste0("risk_etmeni_sayisi: ",
+           min(veri$risk_etmeni_sayisi), "–", max(veri$risk_etmeni_sayisi)),
+    paste0(nlevels(veri$bwt_grup), " ağırlık grubu, bebek/anne oranı, ln(lwt_kg)")
+  ),
+  check.names = FALSE
+)
+
+# ---------------------------------------------------------------------
+# Sunum grafikleri (raporla tutarlı renk ve büyük puntolar)
+# ---------------------------------------------------------------------
+s_gram_etiketi <- scales::label_number(big.mark = ".", decimal.mark = ",")
+s_yesil        <- "#087E77"
+s_kiremit      <- "#A64C30"
+s_mavi         <- "#356B9A"
+s_koyu         <- "#172D42"
+s_renk_smoke   <- c("İçmiyor" = s_yesil, "İçiyor" = s_kiremit)
+s_kenar        <- theme(plot.margin = margin(6, 12, 6, 8))
+
+# 1. Doğum ağırlığı dağılımı
+sunum_bwt_dagilim <- ggplot(data.frame(bwt = bwt6), aes(x = bwt)) +
+  geom_histogram(binwidth = 250, boundary = 0, fill = s_yesil, color = "white") +
+  geom_vline(xintercept = 2500, linetype = "dashed", color = s_kiremit, linewidth = 1.1) +
+  scale_x_continuous(labels = s_gram_etiketi) +
+  labs(x = "Doğum ağırlığı (gram)", y = "Bebek sayısı") +
+  theme_minimal(base_size = 16) +
+  s_kenar
+
+# 2. Sigara gruplarında raincloud
+s_rain_gruplar <- c("İçiyor", "İçmiyor")
+s_rain_veri <- veri |>
+  dplyr::select(bwt, smoke) |>
+  dplyr::mutate(sira = match(smoke, s_rain_gruplar))
+
+s_rain_ozet <- s_rain_veri |>
+  dplyr::group_by(smoke, sira) |>
+  dplyr::summarise(
+    n = dplyr::n(),
+    q1 = quantile(bwt, 0.25),
+    ortanca = median(bwt),
+    q3 = quantile(bwt, 0.75),
+    .groups = "drop"
+  ) |>
+  dplyr::arrange(sira)
+
+s_rain_bant <- bw.nrd0(s_rain_veri$bwt)
+s_rain_yogunluk <- dplyr::bind_rows(
+  lapply(split(s_rain_veri, s_rain_veri$smoke), function(grup) {
+    egri <- density(grup$bwt, bw = s_rain_bant,
+                    from = min(grup$bwt), to = max(grup$bwt), n = 256)
+    data.frame(smoke = grup$smoke[1], sira = grup$sira[1],
+               bwt = egri$x, yogunluk = egri$y)
+  })
+) |>
+  dplyr::mutate(ust = sira + 0.32 * yogunluk / max(yogunluk))
+
+sunum_sigara_raincloud <- ggplot() +
+  geom_ribbon(data = s_rain_yogunluk,
+              aes(x = bwt, ymin = sira, ymax = ust, group = smoke, fill = smoke),
+              alpha = 0.25) +
+  geom_line(data = s_rain_yogunluk,
+            aes(x = bwt, y = ust, color = smoke), linewidth = 1) +
+  geom_point(data = s_rain_veri,
+             aes(x = bwt, y = sira - 0.21, color = smoke),
+             position = position_jitter(width = 0, height = 0.08, seed = 347),
+             alpha = 0.55, size = 2.0) +
+  geom_segment(data = s_rain_ozet,
+               aes(x = q1, xend = q3, y = sira, yend = sira),
+               color = s_koyu, linewidth = 1.3) +
+  geom_point(data = s_rain_ozet,
+             aes(x = ortanca, y = sira),
+             shape = 23, color = s_koyu, fill = "white", size = 3.8) +
+  scale_color_manual(values = s_renk_smoke) +
+  scale_fill_manual(values = s_renk_smoke) +
+  scale_x_continuous(labels = s_gram_etiketi) +
+  scale_y_continuous(
+    breaks = s_rain_ozet$sira,
+    labels = paste0(s_rain_ozet$smoke, "\n(n = ", s_rain_ozet$n, ")"),
+    limits = c(0.65, 2.42)
+  ) +
+  labs(subtitle = "Elmas ortancayı, koyu çizgi ortadaki %50'yi gösterir",
+       x = "Doğum ağırlığı (gram)", y = NULL) +
+  theme_minimal(base_size = 16) +
+  theme(legend.position = "none",
+        panel.grid.major.y = element_blank(),
+        panel.grid.minor = element_blank(),
+        plot.margin = margin(6, 12, 6, 8))
+
+# 3. Sigara kullanımına göre düşük doğum ağırlığı yüzdeleri
+s_low_veri <- veri |>
+  dplyr::count(smoke, low, name = "adet") |>
+  dplyr::group_by(smoke) |>
+  dplyr::mutate(oran = adet / sum(adet),
+                etiket = paste0("%", s_sayi(100 * oran, 1))) |>
+  dplyr::ungroup()
+
+sunum_sigara_low <- ggplot(s_low_veri, aes(x = smoke, y = oran, fill = low)) +
+  geom_col(width = 0.55) +
+  geom_text(aes(label = etiket), position = position_stack(vjust = 0.5),
+            color = "white", fontface = "bold", size = 5.5) +
+  scale_y_continuous(labels = function(x) paste0("%", round(x * 100))) +
+  scale_fill_manual(values = c("2500 g ve üzeri" = s_yesil, "2500 g altı" = s_kiremit)) +
+  labs(x = "Gebelikte sigara kullanımı", y = "Grup içindeki yüzde (%)",
+       fill = "Doğum ağırlığı") +
+  theme_minimal(base_size = 16) +
+  theme(legend.position = "top", plot.margin = margin(6, 12, 6, 8))
+
+# 4. Irk kategorilerine göre ortalama doğum ağırlığı ve %95 GA
+s_ozet_irk <- ozet_irk |>
+  dplyr::mutate(etiket_irk = paste0(race, "\n(n = ", n, ")")) |>
+  dplyr::mutate(etiket_irk = factor(etiket_irk, levels = etiket_irk))
+
+sunum_irk_ga <- ggplot(s_ozet_irk, aes(x = etiket_irk, y = ortalama)) +
+  geom_errorbar(aes(ymin = alt_sinir, ymax = ust_sinir),
+                width = 0.16, color = s_mavi, linewidth = 1.2) +
+  geom_point(size = 4.4, color = s_mavi) +
+  scale_y_continuous(labels = s_gram_etiketi) +
+  labs(subtitle = "Çubuklar grup ortalamalarının %95 güven aralıklarını gösterir",
+       x = "Annenin ırkı", y = "Ortalama doğum ağırlığı (gram)") +
+  theme_minimal(base_size = 16) +
+  s_kenar
+
+# 5. Şekil 18 (fig-dn-regresyon): regresyon doğrusu, %95 bantlar ve kenar histogramları
+s_agirlik_grid <- data.frame(
+  lwt_kg = seq(min(veri$lwt_kg), max(veri$lwt_kg), length.out = 200)
+)
+s_guven    <- predict(grafik_model, newdata = s_agirlik_grid, interval = "confidence")
+s_kestirim <- predict(grafik_model, newdata = s_agirlik_grid, interval = "prediction")
+
+s_bantlar <- transform(
+  s_agirlik_grid,
+  ortalama = s_guven[, "fit"],
+  guven_alt = s_guven[, "lwr"], guven_ust = s_guven[, "upr"],
+  kestirim_alt = s_kestirim[, "lwr"], kestirim_ust = s_kestirim[, "upr"]
+)
+
+s_x_sinir <- range(veri$lwt_kg) + c(-3, 3)
+s_y_sinir <- range(veri$bwt, s_bantlar$kestirim_alt, s_bantlar$kestirim_ust) + c(-100, 100)
+
+s_anne_ekseni  <- scale_x_continuous(breaks = scales::breaks_pretty(), expand = expansion(0))
+s_bebek_ekseni <- scale_y_continuous(breaks = scales::breaks_pretty(),
+                                     labels = s_gram_etiketi, expand = expansion(0))
+
+s_sacilim <- ggplot(veri, aes(lwt_kg, bwt)) +
+  geom_ribbon(data = s_bantlar, inherit.aes = FALSE,
+              aes(lwt_kg, ymin = kestirim_alt, ymax = kestirim_ust,
+                  fill = "Tek doğum için %95 kestirim bandı")) +
+  geom_ribbon(data = s_bantlar, inherit.aes = FALSE,
+              aes(lwt_kg, ymin = guven_alt, ymax = guven_ust,
+                  fill = "Ortalama için %95 güven bandı")) +
+  geom_point(colour = "#456471", alpha = 0.55, size = 1.7) +
+  geom_line(data = s_bantlar, aes(y = ortalama), colour = "#123F48", linewidth = 1.1) +
+  scale_fill_manual(values = c("Ortalama için %95 güven bandı" = "#7BB9B5",
+                               "Tek doğum için %95 kestirim bandı" = "#E1EBF1")) +
+  s_anne_ekseni + s_bebek_ekseni +
+  coord_cartesian(xlim = s_x_sinir, ylim = s_y_sinir) +
+  labs(x = "Son adet döneminde anne ağırlığı (kg)",
+       y = "Doğum ağırlığı (g)", fill = NULL) +
+  theme_minimal(base_size = 13) +
+  theme(panel.grid.minor = element_blank(),
+        plot.margin = margin(2, 4, 4, 6))
+
+s_ust_hist <- ggplot(veri, aes(x = lwt_kg)) +
+  geom_histogram(binwidth = 5, boundary = 0, fill = "#7BB9B5", colour = "white") +
+  s_anne_ekseni +
+  coord_cartesian(xlim = s_x_sinir) +
+  labs(x = NULL, y = "Kayıt") +
+  theme_minimal(base_size = 13) +
+  theme(axis.text.x = element_blank(), panel.grid = element_blank(),
+        plot.margin = margin(4, 4, 0, 6))
+
+s_sag_hist <- ggplot(veri, aes(y = bwt)) +
+  geom_histogram(binwidth = 250, boundary = 0, fill = "#7BB9B5", colour = "white") +
+  s_bebek_ekseni +
+  coord_cartesian(ylim = s_y_sinir) +
+  labs(x = "Kayıt", y = NULL) +
+  theme_minimal(base_size = 13) +
+  theme(axis.text.y = element_blank(), panel.grid = element_blank(),
+        plot.margin = margin(2, 6, 4, 0))
+
+sunum_dn_regresyon <- (s_ust_hist + plot_spacer() + s_sacilim + s_sag_hist +
+  plot_layout(ncol = 2, widths = c(5.3, 1.05), heights = c(1.05, 3.6),
+              guides = "collect")) &
+  theme(legend.position = "bottom")
+
+# 6. Doğrusal ve logaritmik regresyon eğrilerinin karşılaştırması
+s_grid <- data.frame(
+  lwt_kg = seq(min(veri$lwt_kg), max(veri$lwt_kg), length.out = 200)
+)
+s_grid$log_lwt_kg <- log(s_grid$lwt_kg)
+
+s_egriler <- rbind(
+  data.frame(lwt_kg = s_grid$lwt_kg,
+             tahmin = predict(grafik_model, newdata = s_grid),
+             Model = "Ham ağırlık (doğrusal)"),
+  data.frame(lwt_kg = s_grid$lwt_kg,
+             tahmin = predict(log_model, newdata = s_grid),
+             Model = "Logaritmik ağırlık (ln)")
+)
+
+sunum_reg_karsilastirma <- ggplot(veri, aes(x = lwt_kg, y = bwt)) +
+  geom_point(color = "#8998A2", alpha = 0.5, size = 2.2) +
+  geom_line(data = s_egriler,
+            aes(x = lwt_kg, y = tahmin, color = Model, linetype = Model),
+            linewidth = 1.3) +
+  scale_color_manual(values = c("Ham ağırlık (doğrusal)" = s_koyu,
+                                "Logaritmik ağırlık (ln)" = s_kiremit)) +
+  scale_y_continuous(labels = s_gram_etiketi) +
+  labs(x = "Son adet döneminde anne ağırlığı (kg)",
+       y = "Doğum ağırlığı (gram)",
+       color = NULL, linetype = NULL) +
+  theme_minimal(base_size = 16) +
+  theme(legend.position = "top", plot.margin = margin(6, 12, 6, 8))
 ```
 
-<!--
-SUNUM KURALLARI
-- 8–12 slayt, 8 dakika.
-- Her slaytın başlığı bir MESAJ olsun: "Kutu grafiği" değil,
-  "Portakal suyu düşük dozlarda daha etkili" gibi.
-- Bir slayt = bir grafik ya da kısa bir tablo + 1–2 cümle.
-- Sayıları satır içi kodla yazın; raporla aynı sonuçları göstermelidir.
-- "## Başlık" yeni bir slayt başlatır.
--->
+## Veri kümesi: `MASS::birthwt` (`r nrow(veri)` anne–bebek çifti)
 
-## Veri ve sorularımız
-
-- **Veri:** ... (`r nrow(veri)` gözlem)
-- **Soru 1:** ...
-- **Soru 2:** ...
-- **Soru 3:** ...
-
-## Bulgu 1: ... (mesaj veren başlık)
+Springfield Baystate Tıp Merkezi (1986) · Ham veri `r nrow(ham_veri)` kayıt, `r ncol(ham_veri)` değişken; tekrar eden `r cikarilan_kayit` kayıt çıkarılmıştır, eksik değer `r toplam_eksik_ham` adettir.
 
 ```{r}
-ggplot(veri, aes(doz, len, fill = supp)) +
-  geom_boxplot() +
-  labs(x = "Doz (mg/gün)", y = "Diş uzunluğu", fill = NULL)
+knitr::kable(sunum_degisken_ozet, align = c("l", "l", "l", "l"))
 ```
 
-Bu grafik şablonun örnek verisiyle çizilmiştir; kendi grafiğinizle değiştirin.
+## Araştırma soruları: hangi testi neden seçtik?
 
-## Bulgu 2: ...
+| # | Araştırma sorusu | Seçilen testler | Neden bu testleri kullandık? |
+|---|---|---|---|
+| **1** | Sigara içen ve içmeyen annelerin bebeklerinin doğum ağırlıkları arasında fark var mı? | Welch *t*-testi, Mann–Whitney *U*, Cohen'in *d*'si | İki bağımsız grupta sürekli değişken karşılaştırılıyor; Shapiro–Wilk (*p* `r s_p(normallik_sigara$p[1])` ve `r s_p(normallik_sigara$p[2])`) ve *F* testi (*p* `r s_p(varyans_sigara$p.value)`) kontrolü sonrası varsayım serbest olduğu için Welch *t*, sağlamlık kontrolü için Mann–Whitney *U* seçildi. |
+| **1 (ek)** | Sigara kullanımı ile düşük doğum ağırlığı (2.500 g altı) ilişkili mi? | `r secilen_test_adi`, Cramér'in *V*'si | İki kategorik değişkenin bağımsızlığı inceleniyor; en küçük beklenen frekans `r s_sayi(min_beklenen, 1)` olduğundan (`r if (fisher_gerekli) "< 5" else "≥ 5"`) **`r secilen_test_adi`** kullanıldı. |
+| **2** | Doğum ağırlıkları annelerin ırk kategorilerine göre farklılaşıyor mu? | `r anova_adi`, Kruskal–Wallis, `r posthoc_adi`, Dunn (Holm) | Üç bağımsız grup var; artıklarda Shapiro–Wilk (*p* `r s_p(normallik_irk$p.value)`) ve Levene (*p* `r s_p(levene_p)`) sonucu **`r anova_adi`** + **`r posthoc_adi`** seçildi, parametrik olmayan karşılık olarak Kruskal–Wallis + Dunn eklendi. |
+| **3** | Anne ağırlığı ile doğum ağırlığı arasında bir ilişki var mıdır? | Pearson, Spearman, doğrusal ve `log(lwt_kg)` regresyon | İki sürekli değişken inceleniyor; doğrusal etki ve tahmin için `lm`, anne ağırlığı sağa çarpık olduğu için (`çarpıklık = `r s_sayi(carpiklik_lwt, 2)``) alternatif olarak logaritmik model denendi. |
 
-## Bulgu 3: ...
+## Ortalama doğum ağırlığı `r s_sayi(ortalama6, 0)` g; %`r s_sayi(100 * oran6, 1)`'i 2.500 g altında
+
+```{r}
+sunum_bwt_dagilim
+```
+
+::: {.slayt-not}
+Ortalama %95 GA: `r s_ga(ga_test6[1], ga_test6[2], 0)` g · Ortanca: `r s_sayi(ortanca6, 0)` g (10.000 tekrarlı bootstrap %95 GA: `r s_ga(ga_boot6[1], ga_boot6[2], 0)` g).
+:::
+
+## Soru 1: Sigara içenlerin bebekleri ortalama `r s_sayi(abs(ortalama_fark_sigara), 0)` g `r if (ortalama_fark_sigara > 0) "daha hafif" else "daha ağır"`
+
+```{r}
+sunum_sigara_raincloud
+```
+
+::: {.slayt-not}
+**Test gerekçesi:** İki bağımsız grup; normallikten (`p` `r s_p(normallik_sigara$p[1])` / `r s_p(normallik_sigara$p[2])`) sapma yok → Welch *t* + Mann–Whitney *U*.  
+**Yanıt:** Welch *t*(`r s_sayi(welch_sigara$parameter, 1)`) = `r s_sayi(welch_sigara$statistic, 2)`, *p* `r s_p(welch_sigara$p.value)`, *d* = `r s_sayi(cohen_d_sigara, 2)` (`r s_etki_d(cohen_d_sigara)` etki) → $H_0$ `r s_karar(welch_sigara$p.value)`.
+:::
+
+## Soru 1 (ek): Düşük doğum ağırlığı içenlerde %`r s_sayi(dusuk_yuzde_icen, 1)`, içmeyenlerde %`r s_sayi(dusuk_yuzde_icmeyen, 1)`
+
+```{r}
+sunum_sigara_low
+```
+
+::: {.slayt-not}
+**Test gerekçesi:** İki kategorik değişken (`smoke` × `low`), en küçük beklenen frekans `r s_sayi(min_beklenen, 1)` → **`r secilen_test_adi`**.  
+**Yanıt:** $\chi^2$(`r ki_kare_sigara$parameter`) = `r s_sayi(ki_kare_sigara$statistic, 2)`, *p* `r s_p(secilen_test$p.value)`, Cramér'in *V*'si = `r s_sayi(cramer_v_sigara, 2)` (`r s_etki_v(cramer_v_sigara)` etki) → $H_0$ `r s_karar(secilen_test$p.value)`.
+:::
+
+## Soru 2: Irka göre doğum ağırlığı farklılaşıyor (`r anova_adi` *p* `r s_p(anova_p)`)
+
+```{r}
+sunum_irk_ga
+```
+
+::: {.slayt-not}
+**Test gerekçesi:** 3 grup; artıklar *p* `r s_p(normallik_irk$p.value)`, Levene *p* `r s_p(levene_p)` → **`r anova_adi`** + **`r posthoc_adi`** (+ Kruskal–Wallis & Dunn).  
+**Yanıt:** $H_0$ `r s_karar(anova_p)` ($\eta^2$ = `r s_sayi(eta_kare_irk, 3)`, `r s_etki_eta(eta_kare_irk)` etki) · `r posthoc_adi`: `r s_cift_yaz(anlamli_ciftler)` · Dunn (Holm): `r s_cift_yaz(dunn_anlamli_ciftler)`.
+:::
+
+## Soru 3: Regresyon ve kenar dağılımları — her 1 kg için +`r s_sayi(egim, 1)` g
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.5
+sunum_dn_regresyon
+```
+
+::: {.slayt-not}
+**Test gerekçesi:** İki sürekli değişken (`lwt_kg` ve `bwt`) → Pearson/Spearman + basit doğrusal regresyon (`lm`).  
+**Yanıt:** *r* = `r s_sayi(reg_pearson$estimate, 3)` (*p* `r s_p(reg_pearson$p.value)`), $R^2$ = %`r s_sayi(100 * r_kare, 1)` · 60 kg: GA `r s_ga(ga_60_lin[, "lwr"], ga_60_lin[, "upr"], 0)` g, kestirim `r s_ga(ki_60_lin[, "lwr"], ki_60_lin[, "upr"], 0)` g.
+:::
+
+## Soru 3 (log): Anne ağırlığı sağa çarpık olduğu için log model denendi
+
+```{r}
+sunum_reg_karsilastirma
+```
+
+::: {.slayt-not}
+**Gerekçe:** `lwt_kg` sağa çarpık (çarpıklık = `r s_sayi(carpiklik_lwt, 2)`) olduğundan `bwt ~ log(lwt_kg)` karşılaştırması yapıldı.  
+**Yanıt:** %10 ağırlık artışında +`r s_sayi(log_etki_10, 1)` g (*p* `r s_p(log_p)`) · Log $R^2$ = %`r s_sayi(100 * log_r_kare, 1)` (AIC `r s_sayi(aic_log, 1)`) vs Ham $R^2$ = %`r s_sayi(100 * r_kare, 1)` (AIC `r s_sayi(aic_dogrusal, 1)`).
+:::
 
 ## Test sonuçlarının özeti
 
 | Soru | Test | Sonuç | Etki büyüklüğü |
 |------|------|-------|----------------|
-| 1 | Welch t / Mann–Whitney | p = ... | d = ... |
-| 2 | Ki-kare / Fisher | p = ... | V = ... |
-| 3 | ANOVA / Kruskal–Wallis | p = ... | η² = ... |
+| 1 | Welch *t* / Mann–Whitney | *p* `r s_p(welch_sigara$p.value)` / *p* `r s_p(mann_whitney_sigara$p.value)` | *d* = `r s_sayi(cohen_d_sigara, 2)` (`r s_etki_d(cohen_d_sigara)`) |
+| 1 (ek) | `r secilen_test_adi` | *p* `r s_p(secilen_test$p.value)` | *V* = `r s_sayi(cramer_v_sigara, 2)` (`r s_etki_v(cramer_v_sigara)`) |
+| 2 | `r anova_adi` / Kruskal–Wallis | *p* `r s_p(anova_p)` / *p* `r s_p(kruskal_irk$p.value)` | $\eta^2$ = `r s_sayi(eta_kare_irk, 3)` (`r s_etki_eta(eta_kare_irk)`) |
+| 3 | Pearson / Doğrusal regresyon | *r* = `r s_sayi(reg_pearson$estimate, 3)`, *p* `r s_p(reg_pearson$p.value)` | $R^2$ = `r s_sayi(r_kare, 3)` |
+| 3 (log) | Pearson / Logaritmik regresyon | *r* = `r s_sayi(log_pearson$estimate, 3)`, *p* `r s_p(log_p)` | $R^2$ = `r s_sayi(log_r_kare, 3)` |
 
-## Regresyon: ...
+## Sonuç ve çalışmanın kısıtları
 
-## Sonuç ve kısıtlar
-
-- ...
-- ...
+- **Soru 1:** Sigara içen annelerin bebekleri ortalama `r s_sayi(abs(ortalama_fark_sigara), 0)` g `r if (ortalama_fark_sigara > 0) "daha hafif" else "daha ağır"` ve 2.500 g altı oranı daha yüksektir (`r s_etki_d(cohen_d_sigara)` / `r s_etki_v(cramer_v_sigara)` etki).
+- **Soru 2:** Irklar arasında genel fark vardır (`r anova_adi` *p* `r s_p(anova_p)`); ancak `r posthoc_adi` ve Dunn (Holm) ikili karşılaştırmalarının farklı sonuç vermesi birlikte yorumlanmalıdır.
+- **Soru 3:** Anne ağırlığı ile doğum ağırlığı arasında anlamlı pozitif ilişki vardır; log model biraz daha iyi uyum sağlasa da açıklayıcılık düşüktür ($R^2$ = %`r s_sayi(100 * log_r_kare, 1)`).
+- **Kısıtlar:** Gözlemsel veri (nedensellik kurulamaz), tek hastane ve 1986 örneklemi, düşük $R^2$, ırk–sigara karıştırıcı etkisi, tekrar eden `r cikarilan_kayit` kayıt kararı.
 
 ## Teşekkürler {.center}
 
