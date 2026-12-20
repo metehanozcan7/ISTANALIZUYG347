@@ -1367,6 +1367,7 @@ plot(
 par(eski_ayar)
 ```
 
+@fig-dn-tani-standart'deki grafiklerde de görüldüğü üzere verimizin doğrusal regresyondaki tahmin ediciliği iyi bir seviyede değildir. 
 
 ```{r}
 #| label: fig-dn-artik-qq
@@ -1397,7 +1398,6 @@ qq_grafigi <- ggplot(tani_verisi, aes(sample = .std.resid)) +
 artik_grafigi + qq_grafigi
 ```
 
-
 ```{r}
 #| label: tbl-reg-etkili
 #| tbl-cap: "Cook uzaklığı 4/n tarama eşiğini aşan gözlemler"
@@ -1423,7 +1423,7 @@ knitr::kable(
 )
 ```
 
-
+Daha önceki aykırı değer testlerimizde de gözlemlenen değerler Cook uzaklığını da aşmıştır. Doğum ağırlığının çok düşük-yüksek anne ağırlığının çok düşük-yüksek ve ağır bir annenin hafif bir bebek doğurması gibi değerler regresyonumuzu bozuyor olabilir. Bu değerler gerçek olabileceğinden aykırı değer olarak çıkartmadık.
 
 ```{r}
 #| label: tbl-reg-duyarlilik
@@ -1452,7 +1452,7 @@ knitr::kable(
 )
 ```
 
-
+Yukarıda bulduğumuz değerleri çıkarıp tekrar model kurduğumuzda aşırı bir fark oluşmamıştır. Bu değerler de mümkün değerler olduğu için verimizden doğru olmadığına karar verdik. 
 
 ```{r}
 #| label: fig-dn-60kg
@@ -1491,29 +1491,31 @@ ggplot(aralik_verisi, aes(y = aralik, colour = aralik)) +
         panel.grid.major.y = element_blank())
 ```
 
+@fig-dn-regresyon'deki grafikle benzer bir sonuç çıkmış, 60kg'daki bir anne için doğabilecek bebek ağırlığı ortalaması iyi bir tahmine sahip olsa da direkt nokta tahmin için güven aralığı çok geniştir. 
+
 # Sonuç
 
 <!-- Her araştırma sorusuna kısa cevap. Kısıtlar. -->
 
-1. **Soru 1:** ...
-2. **Soru 2:** ...
-3. **Soru 3:** ...
+1. **Soru 1:** Sigara içen ve içmeyen annelerin doğan bebeklerinin ağırlıkları arasında anlamlı bir fark olsa da, bu farkın düşük bir miktarını  %`r round(100 * cohen_d_sigara, 2)`  açıklar. 
+2. **Soru 2:** Yaptığımız testler sonucunda, annesi beyaz grubunda olan bebeklerin diğer 2 gruptan bebek ağırlıkları bakımından farklılığı olduğunu, Annenin ırkına göre bebeğin doğum ağırlığının %`r 100 * round(eta_kare_irk, 3)` kadarını açıklar.
+3. **Soru 3:** Annenin doğum ağırlığı ile bebeğin doğum ağırlığı arasında anlamlı bir ilişki vardır. Anne kilosu bebek ağırlığının %`r round(100 * reg_ozet$r.squared, 2)` kadarını açıklar.
 
-**Kısıtlar:** ...
+**Kısıtlar:** Verinin tek bir hastaneden alınması, doğrusal regresyona uymaması (Lojistik regresyon daha uygun olabilir), anne kilolarının çok çarpık olması.
 
 ## Grup İçi İş Bölümü {.unnumbered}
 
 | Üye | Yaptığı bölümler / katkısı |
 |-----|----------------------------|
-| Çağrı Orkun OKATAN | B4 yorumları/genel olarak grafik yorumları/ | %
-| Ad Soyad | ... |
+| Çağrı Orkun OKATAN | B4 yorumları, genel olarak grafik yorumları, Test işlemlerinin yapılması, sunum dosyasının hazırlanması|
+| Sarp SAĞICI | Rapor şemasının genel olarak hazırlanması, kendi fonksiyonumuz, hipotezlerın kurulması ve yorumu|
+| Metehan ÖZCAN | Regresyon ve korelasyon bölümünün yapılması, keşifsel veri analizi, betimsel istatistikler|
 
 ## Yapay Zekâ Kullanım Beyanı {.unnumbered}
 
 <!-- Birini seçin ve gerekiyorsa doldurun. -->
 
-- [ ] Bu çalışmada yapay zekâ aracı kullanılmamıştır.
-- [ ] Kod yazımında şu araç(lar) şu amaçla kullanılmıştır: Claude,Gemini,Chatgpt; kod yazımı,kod doğruluğu, hazırlık.r , rapor.qmd ve sunum.qmd içindeki kodların geneli ; yorumların içindeki satır içi kodla eklecenek bölümler.
+Kod yazımında şu araç(lar) şu amaçla kullanılmıştır: Claude,Gemini,Chatgpt; kod yazımı,kod doğruluğu, hazırlık.r , rapor.qmd ve sunum.qmd içindeki kodların geneli ; yorumların içindeki satır içi kodla eklecenek bölümler.
 
 Yorumlar grup üyeleri tarafından yazılmıştır.
 
