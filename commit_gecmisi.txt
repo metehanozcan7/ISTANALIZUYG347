@@ -1,0 +1,58 @@
+ddf8d33 | metehanzcn7 | 2026-12-20 | tüm testler hazırlığa taşındı gereksiz incelemeler dosyası siilindi
+b8f2a28 | metehanzcn7 | 2026-12-20 | örnek referans dosyasını sildim
+6ca5771 | Sarp Sagici | 2026-12-20 | Raporun tamamlanması
+af2188c | Sarp Sagici | 2026-12-20 | Yorumlar neredeyse tamamlandı
+d2c1a71 | Çağrı Orkun Okatan | 2026-12-20 | sunum.qmd genel şemayla hazırlandı
+b9cf78e | Çağrı Orkun Okatan | 2026-12-20 | yorum
+4e4b198 | Sarp Sagici | 2026-12-20 | hipotez yorumları
+48fefbf | Çağrı Orkun Okatan | 2026-12-19 | Grafik yorumları satır içi kodladüzeltildi yapay zeka beyanı ve unutmamak için kendi yaptıklarımı yazdım
+ad35b40 | Çağrı Orkun Okatan | 2026-12-19 | grafiklere yorum yazıldı
+0415583 | Sarp Sagici | 2026-12-18 | gereksiz değişkenlerin yok edilmesi
+745002d | Sarp Sagici | 2026-12-18 | satır içi kod düzeltmesi ve genel düzenleme
+559ad2c | metehanzcn7 | 2026-12-18 | yazım hataları ve formül düzeltmeleri
+b4e7731 | metehanzcn7 | 2026-12-18 | düzeltmeler
+4902291 | metehanzcn7 | 2026-12-18 | Merge branch 'main' of https://github.com/metehanozcan7/ISTANALIZUYG347
+5903cc1 | metehanzcn7 | 2026-12-18 | 6 ve 9. bölümdeki hataları giderdim
+2d5306f | Sarp Sagici | 2026-12-18 | hipotez testi yorumlar
+16d98c4 | Sarp Sagici | 2026-12-18 | üç grup karşılaştırması, anova ve rapora eklenmesi
+981a182 | metehanzcn7 | 2026-12-16 | regresyon
+3707624 | metehanzcn7 | 2026-12-16 | gereksiz yorum satırları silindi yorumlar tekrar yazılacak
+5399990 | metehanzcn7 | 2026-12-16 | betimsel istatistikler kodları(yorumlar sonradan)
+980dde9 | metehanzcn7 | 2026-12-16 | Rapor birleştirme çakışmasını çöz
+c77a233 | metehanzcn7 | 2026-12-16 | grafiksel
+26bafbc | metehanzcn7 | 2026-12-16 | keşifsel veri analizi
+0500921 | Sarp Sagici | 2026-12-16 | düzenleme
+58afd3c | metehanzcn7 | 2026-12-16 | raincloud plot grafiği ekledim
+edeed71 | Sarp Sagici | 2026-12-16 | Grafiklerin düzenlenmesi ve yorum
+cc25654 | Sarp Sagici | 2026-12-14 | keşifsel veri analizi ve görselleştirme işlemleri
+5146ca7 | Sarp Sagici | 2026-12-13 | rapor.qmd'ye bölüm 7 için yapılan hipotez testleri ve grafikler incelelemeler.R baz alınarak eklendi. Birkaç yorum eklendi. Yorumlar tamamlanacak.
+9aa15b8 | Sarp Sagici | 2026-12-13 | qmd ilerlemesi
+c9dc1fb | Sarp Sagici | 2026-12-07 | rapor için görsel düzetmeler
+582cc5a | Sarp Sagici | 2026-12-07 | Raporda değişkenler eklendi
+8e4dd06 | metehanzcn7 | 2026-12-07 | smoke ve race değişkenleri analizi
+e88097f | Sarp Sagici | 2026-12-07 | library eklendi
+a92ce37 | metehanzcn7 | 2026-12-06 | sigara içme grafiği için özet
+f490521 | metehanzcn7 | 2026-12-06 | .
+a8f849e | metehanzcn7 | 2026-12-06 | incelemeler.R denemesi
+8df8b7b | metehanzcn7 | 2026-12-05 | Hazırlık R a bağlı incelemeler R oluşturup düzenli kod yazdık
+be6336a | Çağrı Orkun Okatan | 2026-12-05 | Düznli olarak ilerlemek ve neleri yapıp yapmadığımıza bakmak için referans bir r dosyası
+be577bb | Çağrı Orkun Okatan | 2026-12-04 | bebek ağırlıkları ırka göre değişiyor mu garfikler tesler yapıldı
+79a7ce1 | Çağrı Orkun Okatan | 2026-12-04 | aykırı değerler incelendi ve toplam 7 gözelem veriden çıakrıldı veri_temiz adlı temiz veri hazırlandı bebek ağırlığı ile anne ağırlığı arasıdnaki ilişki incelendi sarpın hazrılık.r da yaptığı değişiklik çakıştığı için onun değişikliğini yorum satırı olarak en alta ekledim
+4be2221 | Çağrı Orkun Okatan | 2026-12-04 | aykırı değerler tespit edildi 7 gözlem veriden çıkarılarak temiz_veri oluşturuldu bebek ağırlığı ile annenin sigara kullanımı arasındaki ilişki incelendi
+b871937 | Sarp Sagici | 2026-12-04 | qmd şablonunda istenen ham veri değişkeni, paketler hazirlik.R'a eklendi.
+b2168d4 | metehanzcn7 | 2026-12-03 | aykırı değer analizleri
+495b55a | metehanzcn7 | 2026-12-03 | risk etmeni sayısı değişkeni ve grafikler
+e8feb12 | metehanzcn7 | 2026-12-03 | Veri kaybını azzaltmak için bwt değişkeninni 2500 altı ve 2500 üstü yerine 500lük gruplara böldüm ayrıca kodda tekrar eden fonksiyonları sildim
+2c39e62 | Çağrı Orkun Okatan | 2026-11-27 | maks-min değer incelemek için sort fonksiyonu
+e2f5953 | Çağrı Orkun Okatan | 2026-11-27 | bebek ağırlıkları maks minler
+c2c0c85 | Çağrı Orkun Okatan | 2026-11-27 | veri yorum satırları ekelndi rapora geçirirken düzeltilecek
+63f0125 | metehanzcn7 | 2026-11-27 | bdm değişkeni mutate ile oluşturuldu
+c11946a | Sarp Sagici | 2026-11-27 | Bebek ve anne ağırlık değişkenleri için gereken işlemler
+0773218 | Çağrı Orkun Okatan | 2026-11-27 | Git denemesi için yapılan yazımlar silindi
+7eaa5cd | metehanzcn7 | 2026-11-27 | sum ve select silindi
+d1cba95 | Çağrı Orkun Okatan | 2026-11-27 | selamlar herkese
+ea4e548 | Sarp Sagici | 2026-11-27 | yorum deneme
+e4069d6 | metehanzcn7 | 2026-11-26 | Doğum ağırlığı verisini hazırla ve grup ortalaması fonksiyonunu ekle
+ad103f1 | cookatan | 2026-11-25 | Merhaba metehan
+f87a7e0 | metehanzcn7 | 2026-11-25 | Veriyi deneme amaçlı çektim
+31850c3 | metehanzcn7 | 2026-11-25 | ist347 proje dosyalarını ekle
