@@ -56,7 +56,6 @@ Ham veri kümesi `r nrow(ham_veri)` gözlem ve `r ncol(ham_veri)` değişkenden 
 | `age` | Annenin yaşı | Yıl | Sayısal |
 | `lwt` | Annenin son adet dönemindeki ağırlığı | Libre | Sayısal sürekli |
 | `lwt_kg` | Anne ağırlığının kilogram karşılığı | Kilogram | Sayısal sürekli |
-| `log_lwt_kg` | Anne ağırlığının doğal logaritması | Logaritmik ölçek | Sayısal sürekli |
 | `smoke` | Gebelikte sigara kullanımı | İçmiyor / İçiyor | Nominal faktör |
 | `race` | Annenin ırk kategorisi | Beyaz / Siyah / Diğer | Nominal faktör |
 | `low` | Düşük doğum ağırlığı durumu | 2500 g ve üzeri / 2500 g altı | İkili faktör |
@@ -910,7 +909,7 @@ capraz <- matrix(
 knitr::kable(capraz)
 ```
 
-[YORUM: @tbl-capraz]
+Gebelikte sigara kullanan annelerin bebeklerinin doğum ağırlıklarının 2500 gramdan düşük olma oranı içmeyenlere göre yüksek görünüyor, bu anlamlı mı?
 
 ```{r}
 #| label: tbl-beklenen
@@ -920,7 +919,7 @@ ki_kare_sigara <- chisq.test(sigara_low_tablo, correct = FALSE)
 knitr::kable(ki_kare_sigara$expected, digits = 1)
 ```
 
-[YORUM: Beklenen frekansların hepsi 5'ten büyük mü? Bu, ki-kare mi Fisher mi kullanacağınızı nasıl belirliyor?]
+Beklenen frekansların hepsi 5'ten büyüktür, bu sebeple ki-kare testi kullanılır.  
 
 ```{r}
 #| label: tbl-ki-kare
@@ -965,6 +964,8 @@ data.frame(
   knitr::kable(col.names = c("Ölçüt", "Değer"))
 ```
 
+Ki kare testi sonucu çıkan p değeri 0.05'ten küçük olduğundan $H_0$ reddedilir. Sigara kullanımı ile düşük doğum ağırlığı arasında ilişki olduğu söylenebilir. Fark anlamlıdır. 
+
 ```{r}
 #| label: fig-sigara-low
 #| fig-cap: "Sigara kullanımına göre doğum ağırlığı kategorilerinin grup içi yüzdeleri"
@@ -983,8 +984,11 @@ ggplot(veri, aes(x = smoke, fill = low)) +
   theme_minimal()
 ```
 
+<<<<<<< HEAD
 **Yorum:** Testlerimiz sonucunda ve @fig-sigara-low'deki grafikte görüldüğü üzere sigara kullanımının bebeklerin doğum ağırlığında (satır içi kodla ne kadar etkisi var)  miktar bir etken olduğu %95(bunu da satırr içi kod yapabilriz) anlamlılık düzeyinde söylenebilir.
 
+=======
+>>>>>>> 4e4b198e0f38952a40aba0ccf618ea59bd69e539
 <!-- Kullanılacak sayı parçaları (cümleye yerleştirince bu yorumu silin):
 İçmeyenlerde düşük ağırlık: %`r round(sigara_low_yuzde["İçmiyor", "2500 g altı"], 1)`
 İçenlerde düşük ağırlık:    %`r round(sigara_low_yuzde["İçiyor", "2500 g altı"], 1)`
@@ -1028,8 +1032,12 @@ knitr::kable(
 )
 ```
 
+<<<<<<< HEAD
 [YORUM: @tbl-irk-ozet hakkında 1–2 cümle.]
 **Yorum:** @tbl-irk-ozet'de gözüktüğü üzere ortalama ve ortancalarını incelediğimiz zaman siyah ve diğer grubu ortak özellikte, beyaz ırk grubu ise farklılık göstermekte. Ayriyeten de siyahın güven aralığının fazla olmasından dolayı kendi içinde dağılımının geniş olduğu ve ya aykırı değer içerdiği söylenebilir.
+=======
+Ortalamalara bakıldığında siyah ve diğer grubunun beyazlardan daha düşük bebek ağırlığı değerine sahip olduğu görünüyor.
+>>>>>>> 4e4b198e0f38952a40aba0ccf618ea59bd69e539
 
 ```{r}
 #| label: fig-irk-ga
@@ -1047,8 +1055,12 @@ ggplot(ozet_irk, aes(x = race, y = ortalama)) +
   theme_minimal()
 ```
 
+<<<<<<< HEAD
 [YORUM: @fig-irk-ga. Güven aralıkları örtüşüyor mu? Hangi grup diğerlerinden ayrışıyor gibi görünüyor?]
 **Yorum:**@fig-irk-ga'deki grafikte gözüktüğü üzere siyah ve diğer gruplarının güven aralıkları örtüşüyor ve beyaz ırk grubu bu ikisinden ayrışıyor. Beyaz ırk grubunun diğer 2 gruptan ayrıştığı gözlemlenebilir anlamlılığı aşağıdaki testlerde test edilmiştir.
+=======
+Beyaz grubunun güven aralığı sınırdan diğer grupların güven aralığına giriyor.
+>>>>>>> 4e4b198e0f38952a40aba0ccf618ea59bd69e539
 
 **Tek yönlü ANOVA**
 
@@ -1075,9 +1087,7 @@ data.frame(
                              "Kareler ortalaması", "F", "p"))
 ```
 
-Etki büyüklüğü: $\eta^2$ = `r round(eta_kare_irk, 3)`.
-
-[YORUM: ANOVA sonucu ve $\eta^2$: ırk, doğum ağırlığındaki değişkenliğin ne kadarını açıklıyor?]
+Etki büyüklüğü: $\eta^2$ = `r round(eta_kare_irk, 3)`. Irk, doğum ağırlığındaki değişkenliği çok düşük bir miktarda açıklıyor. p değeri 0.05'ten oldukça küçük olduğundan gruplar arasında fark olmadığı iddiası reddedilir. Fark vardır. Farkın hangi gruplar arasında olduğunu görmek için çoklu karşılaştırma testlerini uygulayacağız.  
 
 **Varsayımların denetlenmesi**
 
@@ -1529,219 +1539,6 @@ ggplot(aralik_verisi, aes(y = aralik, colour = aralik)) +
   theme_minimal(base_size = 12) +
   theme(legend.position = "none", panel.grid.minor = element_blank(),
         panel.grid.major.y = element_blank())
-```
-
-
-
-
-
-## Log deneme
-
-<!-- Bu blokları rapor.qmd'de Bölüm 9'un sonuna, fig-dn-60kg bloğundan sonra yapıştırın.
-     reg_pearson, reg_spearman, reg_sayi(), reg_p(), grafik_model ve gram_etiketi
-     önceki bloklarda tanımlı olduğu için sıra önemli. -->
-
-```{r}
-#| label: tbl-log-korelasyon
-#| tbl-cap: "Doğum ağırlığının anne ağırlığı (kg) ve logaritmik anne ağırlığı ile korelasyonları"
-
-log_pearson <- cor.test(veri$log_lwt_kg, veri$bwt, method = "pearson")
-log_spearman <- cor.test(
-  veri$log_lwt_kg, veri$bwt, method = "spearman", exact = FALSE
-)
-
-kor_testleri <- list(reg_pearson, reg_spearman, log_pearson, log_spearman)
-
-knitr::kable(
-  data.frame(
-    `Açıklayıcı değişken` = rep(
-      c("Anne ağırlığı (kg)", "log(anne ağırlığı)"), each = 2
-    ),
-    Yöntem = rep(c("Pearson", "Spearman"), times = 2),
-    Katsayı = reg_sayi(
-      sapply(kor_testleri, function(k) unname(k$estimate)), 3
-    ),
-    `p değeri` = reg_p(sapply(kor_testleri, function(k) k$p.value)),
-    check.names = FALSE
-  ),
-  row.names = FALSE
-)
-```
-
-```{r}
-#| label: tbl-log-katsayi
-#| tbl-cap: "Logaritmik anne ağırlığıyla kurulan regresyon modelinin katsayıları ve %95 güven aralıkları"
-
-log_model <- lm(bwt ~ log_lwt_kg, data = veri)
-log_ozet <- summary(log_model)
-log_katsayilar <- coef(log_ozet)
-log_katsayi_ga <- confint(log_model, level = 0.95)
-
-# Anne ağırlığındaki %10'luk artışa karşılık gelen beklenen değişim (g)
-log_etki_10 <- coef(log_model)[["log_lwt_kg"]] * log(1.10)
-log_etki_10_ga <- unname(log_katsayi_ga["log_lwt_kg", ]) * log(1.10)
-
-knitr::kable(
-  data.frame(
-    Terim = c(
-      "Sabit terim (log ağırlık = 0, yani 1 kg)",
-      "log(anne ağırlığı) katsayısı"
-    ),
-    Birim = c("g", "g / log-birim"),
-    Tahmin = log_katsayilar[, "Estimate"],
-    `Standart hata` = log_katsayilar[, "Std. Error"],
-    `t istatistiği` = log_katsayilar[, "t value"],
-    `p değeri` = sub(
-      ".", ",",
-      format.pval(log_katsayilar[, "Pr(>|t|)"], digits = 3, eps = 0.001),
-      fixed = TRUE
-    ),
-    `%95 GA alt` = log_katsayi_ga[, 1],
-    `%95 GA üst` = log_katsayi_ga[, 2],
-    check.names = FALSE
-  ),
-  digits = 2,
-  row.names = FALSE,
-  format.args = list(decimal.mark = ",")
-)
-```
-
-```{r}
-#| label: tbl-log-karsilastirma
-#| tbl-cap: "Ham ve logaritmik anne ağırlığıyla kurulan iki modelin karşılaştırılması"
-
-model_listesi <- list(grafik_model, log_model)
-
-knitr::kable(
-  data.frame(
-    Model = c("bwt ~ lwt_kg", "bwt ~ log(lwt_kg)"),
-    n = sapply(model_listesi, nobs),
-    `R²` = sapply(model_listesi, function(m) summary(m)$r.squared),
-    `Düzeltilmiş R²` = sapply(model_listesi, function(m) summary(m)$adj.r.squared),
-    `Artık SS (g)` = sapply(model_listesi, sigma),
-    AIC = sapply(model_listesi, AIC),
-    `Shapiro–Wilk p (artıklar)` = sapply(
-      model_listesi, function(m) shapiro.test(residuals(m))$p.value
-    ),
-    `Cook > 4/n` = sapply(
-      model_listesi, function(m) sum(cooks.distance(m) > 4 / nobs(m))
-    ),
-    `En büyük Cook` = sapply(model_listesi, function(m) max(cooks.distance(m))),
-    check.names = FALSE
-  ),
-  digits = 3,
-  row.names = FALSE,
-  format.args = list(decimal.mark = ",")
-)
-```
-
-```{r}
-#| label: fig-log-regresyon
-#| fig-cap: "Logaritmik anne ağırlığı ile doğum ağırlığı (sol) ve iki modelin kilogram ölçeğindeki tahmin eğrileri (sağ)"
-#| fig-width: 9.5
-#| fig-height: 4.4
-
-log_sacilim <- ggplot(veri, aes(x = log_lwt_kg, y = bwt)) +
-  geom_point(colour = "#456471", alpha = 0.55, size = 1.6) +
-  geom_smooth(method = "lm", formula = y ~ x, se = TRUE,
-              colour = "#123F48", fill = "#7BB9B5") +
-  scale_y_continuous(labels = gram_etiketi) +
-  labs(
-    title = "Logaritmik ölçekte ilişki",
-    x = "log(anne ağırlığı, kg)",
-    y = "Doğum ağırlığı (g)"
-  ) +
-  theme_minimal(base_size = 12)
-
-log_grid <- data.frame(
-  lwt_kg = seq(min(veri$lwt_kg), max(veri$lwt_kg), length.out = 200)
-)
-log_grid$log_lwt_kg <- log(log_grid$lwt_kg)
-
-model_egrileri <- rbind(
-  data.frame(
-    lwt_kg = log_grid$lwt_kg,
-    tahmin = predict(grafik_model, newdata = log_grid),
-    Model = "Ham ağırlık"
-  ),
-  data.frame(
-    lwt_kg = log_grid$lwt_kg,
-    tahmin = predict(log_model, newdata = log_grid),
-    Model = "Logaritmik ağırlık"
-  )
-)
-
-log_karsilastirma <- ggplot(veri, aes(x = lwt_kg, y = bwt)) +
-  geom_point(colour = "#8998A2", alpha = 0.45, size = 1.5) +
-  geom_line(data = model_egrileri,
-            aes(x = lwt_kg, y = tahmin, colour = Model, linetype = Model),
-            linewidth = 1) +
-  scale_colour_manual(values = c(
-    "Ham ağırlık" = "#123F48", "Logaritmik ağırlık" = "#B75340"
-  )) +
-  scale_y_continuous(labels = gram_etiketi) +
-  labs(
-    title = "İki modelin tahminleri",
-    x = "Son adet döneminde anne ağırlığı (kg)",
-    y = "Doğum ağırlığı (g)",
-    colour = NULL, linetype = NULL
-  ) +
-  theme_minimal(base_size = 12) +
-  theme(legend.position = "bottom")
-
-log_sacilim + log_karsilastirma
-```
-
-```{r}
-#| label: fig-log-tani
-#| fig-cap: "Logaritmik anne ağırlığı modelinin dört standart tanı grafiği"
-#| fig-width: 9
-#| fig-height: 7
-
-eski_ayar <- par(mfrow = c(2, 2), mar = c(4.2, 4.2, 2.5, 2))
-
-plot(
-  log_model,
-  which = c(1, 2, 3, 5),
-  sub.caption = "",
-  pch = 16,
-  cex = 0.65,
-  col = "#456471"
-)
-
-par(eski_ayar)
-```
-
-```{r}
-#| label: tbl-log-60kg
-#| tbl-cap: "60 kg anne ağırlığı için iki modelin %95 güven ve kestirim aralıkları (g)"
-
-yeni_60 <- data.frame(lwt_kg = 60, log_lwt_kg = log(60))
-
-araliklar_60 <- rbind(
-  predict(grafik_model, newdata = yeni_60, interval = "confidence"),
-  predict(grafik_model, newdata = yeni_60, interval = "prediction"),
-  predict(log_model, newdata = yeni_60, interval = "confidence"),
-  predict(log_model, newdata = yeni_60, interval = "prediction")
-)
-
-knitr::kable(
-  data.frame(
-    Model = rep(c("Ham ağırlık", "Logaritmik ağırlık"), each = 2),
-    Aralık = rep(
-      c("Ortalama için güven aralığı", "Tek doğum için kestirim aralığı"),
-      times = 2
-    ),
-    Tahmin = araliklar_60[, "fit"],
-    `Alt sınır` = araliklar_60[, "lwr"],
-    `Üst sınır` = araliklar_60[, "upr"],
-    Genişlik = araliklar_60[, "upr"] - araliklar_60[, "lwr"],
-    check.names = FALSE
-  ),
-  digits = 0,
-  row.names = FALSE,
-  format.args = list(big.mark = ".", decimal.mark = ",")
-)
 ```
 
 # Sonuç
