@@ -5,7 +5,7 @@ author:
   - "Sarp Sağıcı (2240329042)"
   - "Metehan Özcan (2240329011)"
   - "Çağrı Orkun Okatan (2210329094)"
-date: today
+date: "20 Aralık 2026"
 date-format: "D MMMM YYYY"
 lang: tr
 format:
@@ -62,7 +62,7 @@ Ham veri kümesi `r nrow(ham_veri)` gözlem ve `r ncol(ham_veri)` değişkenden 
 | `ht` | Annede hipertansiyon öyküsü | Yok / Var | İkili faktör |
 | `ui` | Uterus irritabilitesi | Yok / Var | İkili faktör |
 | `ptl` | Önceki erken doğum eylemi sayısı | Adet | Sayısal kesikli |
-| `bdm` | Bebek ve anne ağırlıklarının kilogram cinsinden oranının 10 katı | Boyutsuz | Sayısal sürekli |
+| `bdm` | Bebek ve anne ağırlıklarının kilogram cinsinden oranının 10 katı | Oran | Sayısal sürekli |
 | `bwt_grup` | Doğum ağırlığının belirli aralıklara ayrılması | Gram aralıkları | Sıralı faktör |
 | `risk_etmeni_sayisi` | Annede bulunan risk etmenlerinin toplam sayısı | Adet (0–4) | Sayısal kesikli |
 
@@ -72,7 +72,7 @@ Ham veri kümesi `r nrow(ham_veri)` gözlem ve `r ncol(ham_veri)` değişkenden 
 
 1. Gebelikte sigara içen ve içmeyen annelerin bebeklerinin doğum ağırlıkları arasında fark var mı?
 2. Bebeklerin doğum ağırlıkları, annelerin ırk kategorilerine göre farklılık gösteriyor mu?
-3. Annenin son adet dönemindeki ağırlığı ile bebeğin doğum ağırlığı arasında bir ilişki var mıdır? 
+3. Annenin son adet dönemindeki ağırlığı ile bebeğin doğum ağırlığı arasında bir ilişki var mı? 
 
 # Veri Hazırlama
 
@@ -153,6 +153,8 @@ tekrar_kontrol <- data.frame(
 knitr::kable(tekrar_kontrol)
 ```
 
+Tekrar eden gözlemlerin tüm değerleri birbirine eşit olduğundan veri girişi hatası olduğuna karar verilmiştir.
+
 ```{r}
 #| label: tbl-turler
 #| tbl-cap: "Analiz verisindeki değişkenlerin türleri"
@@ -189,7 +191,7 @@ p_degeri <- function(p) {
   if (p < 0.001) "< 0.001" else paste("=", formatC(p, format = "f", digits = 3))
 }
 ```
-Ağırlıkların analiz içinde yanlış tür değişkende girilmemesi için hazırlanmış kontrol fonksiyonu.
+Ağırlıkların analiz içinde yanlış tür değişkende girilmemesi için hazırlanmış kontrol fonksiyonu. Yorum satırlarındaki kontroller için p değerinin sayısallığını ve aralığını kontrol etmek için hazırlananan fonksiyon.
 
 # Keşifsel Veri Analizi ve Görselleştirme
 
@@ -215,7 +217,7 @@ ggplot(veri, aes(x = lwt_kg)) +
   theme_minimal(base_size = 12)
 ```
 
-**Yorum.** @fig-lwt-kg-histogram’da dağılımın kuyruğu yüksek ağırlıklara doğru uzamaktadır. Anne ağırlığının ortancası `r formatC(median(veri$lwt_kg), format = "f", digits = 2, decimal.mark = ",")` kg’dır.     
+@fig-lwt-kg-histogram Dağılıma bakıldığında veri sağa çarpık gözükmektedir. Anne ağırlığının ortancası `r formatC(median(veri$lwt_kg), format = "f", digits = 2, decimal.mark = ",")` kg’dır. Veri çarpık olduğu için ölçü birimi olarak ortanca kullanılmalıdır.     
 
 ```{r}
 #| label: fig-bwt-dagilim
@@ -232,8 +234,7 @@ ggplot(veri, aes(x = bwt)) +
   theme_minimal()
 ```
 
-[YORUM: @fig-bwt-dagilim. Dağılım simetrik mi, çarpık mı? Değerlerin çoğu nerede toplanıyor? 2500 g sınırının solunda ne kadar bebek var?]
-**Yorum:** @fig-bwt-dagilim'da görüldüğü üzere dağılım sola çarpık olup bebeklerin `r sum(veri$bwt >= 2500)` tanesi 2500 g ve üzerinde, `r sum(veri$bwt < 2500)` tanesi ise 2500 g'dan hafif doğmuştur. Hafif olanların `r sum(veri$bwt >= 2000 & veri$bwt < 2500)` tanesi 2000–2500 g arasındadır. Bebek ağırlıklarının gruplandırılarak incelenmesi daha anlamlı olabilir.
+@fig-bwt-dagilim'de görüldüğü üzere dağılım sola çarpık gözüküyor. İstatistiksel doğrulunun test edilmesi gerekir.  Bebeklerin `r sum(veri$bwt >= 2500)` tanesi 2500 g ve üzerinde, `r sum(veri$bwt < 2500)` tanesi ise 2500 g'dan hafif doğmuştur. Hafif olanların `r sum(veri$bwt >= 2000 & veri$bwt < 2500)` tanesi 2000–2500 g arasındadır. Bebek ağırlıklarının gruplandırılarak incelenmesi daha anlamlı olabilir.
 
 ```{r}
 #| label: fig-anne-yasi-frekans
@@ -253,7 +254,7 @@ ggplot(yas_frekansi, aes(x = age, y = adet)) +
   theme_minimal(base_size = 12)
 ```
 
-**Yorum:** @fig-anne-yasi-frekans grafiğinde de görüldüğü üzere `r paste(sort(unique(veri$age[aykiri_bul(veri$age)])), collapse = ", ")` yaşı aykırı değer adayı olmakla beraber, anne yaşları normale yakın dağılmaktadır. Araştırma sorularımızda anne yaşı kullanılmayacaktır.
+@fig-anne-yasi-frekans grafiğinde de görüldüğü üzere `r paste(sort(unique(veri$age[aykiri_bul(veri$age)])), collapse = ", ")` yaşı aykırı değer adayı olmakla beraber, anne yaşları normale yakın dağılıyor olabilir. Araştırma sorularımızda anne yaşı kullanılmayacaktır.
 
 ```{r}
 #| label: fig-risk-sayisi-frekans
@@ -277,7 +278,7 @@ ggplot(risk_frekansi, aes(x = risk_sayisi, y = adet)) +
   theme_minimal(base_size = 12)
 ```
 
-**Yorum:**@fig-risk-sayisi-frekans'deki grafiğimiz ürettiğimiz `risk_sayisi` nın frekans tablosudur. Beklenildiği üzere risk etmeni sayısı artışına göre kayıt sayısı azalmıştır.
+@fig-risk-sayisi-frekans'deki grafiğimiz, ürettiğimiz `risk_sayisi` nın frekans tablosudur. Beklenildiği üzere risk etmeni sayısı artışına göre kayıt sayısı azalmıştır.
 
 ```{r}
 #| label: fig-irk-kutu
@@ -301,9 +302,7 @@ ggplot(veri, aes(x = race, y = bwt, fill = race)) +
   theme_minimal()
 ```
 
-<!--YORUM: @fig-irk-kutu. Gruplar arasında ortanca ve yayılım farkı görünüyor mu? Grup büyüklükleri benzer mi? Bu, Bölüm 8'deki ANOVA için ilk izlenim.-->
-
-**Yorum:** @fig-irk-kutu'deki grafiklerde görüldüğü üzere ırkı beyaz olan bebeklerin ağırlıklarının ortancası (`r round(median(veri$bwt[veri$race == "Beyaz"]))` g) ve yayılımı siyah (`r round(median(veri$bwt[veri$race == "Siyah"]))` g) ve diğer (`r round(median(veri$bwt[veri$race == "Diğer"]))` g) ırklardan fazladır. İstatistiksel olarak doğruluğunu raparun [8. bölümünde](#sec-anova) test edilmektedir. 
+@fig-irk-kutu'deki grafiklerde görüldüğü üzere annesi beyaz grubunda olan bebeklerin ağırlıklarının ortancası (`r round(median(veri$bwt[veri$race == "Beyaz"]))` g) ve yayılımı siyah (`r round(median(veri$bwt[veri$race == "Siyah"]))` g) ve diğer (`r round(median(veri$bwt[veri$race == "Diğer"]))` g) ırklardan fazladır. İstatistiksel olarak doğruluğunu raporun [8. bölümünde](#sec-anova) test edilmektedir. 
 
 ```{r}
 #| label: fig-anne-bebek
@@ -321,8 +320,7 @@ ggplot(veri, aes(x = lwt_kg, y = bwt, color = smoke)) +
   theme(legend.position = "none")
 ``` 
 
-**Yorum** @fig-anne-bebek'ya göre sigara içmeyen annelerin doğum ağırlığı ortalaması içenlerden daha yüksek. Ancak bu farkın sebebi sigara içenlerin doğum ağırlığı mı düşük, yoksa sigara içen annelerin kilosunda görülen değişiklikten mi etkilendiği bilinmiyor. 
-
+@fig-anne-bebek'ya göre sigara içmeyen annelerin doğum ağırlığı ortalaması içenlerden daha yüksek. Ancak bu farkın sebebi sigara içenlerin doğum ağırlığı mı düşük, yoksa sigara içen annelerin kilosunda görülen değişiklikten mi etkilendiği bilinmiyor. 
 
 ```{r}
 #| label: fig-smoke-raincloud
@@ -427,7 +425,7 @@ ggplot() +
   )
 ``` 
 
-**Yorum:** @fig-smoke-raincloud'deki grafik sonucu bebek ağırlığının, annenin sigara kullanımıyla değiştiği görülebilmektedir. Anlamlı olup olmadığı raporun [7.1 ve 7.2  bölümünde](#sec-anova) test edilmiştir.
+@fig-smoke-raincloud'deki grafik sonucu bebek ağırlığının, annenin sigara kullanımıyla değiştiği görülebilmektedir. Anlamlı olup olmadığı raporun [7.1 ve 7.2  bölümünde](#sec-anova) test edilmiştir.
 
 ```{r}
 #| label: fig-irk-sigara
@@ -449,8 +447,7 @@ ggplot(veri, aes(x = race, fill = smoke)) +
   theme_minimal()
 ```
 
-<!--YORUM: @fig-irk-sigara. Sigara içme oranı ırk gruplarında benzer mi? Benzer değilse, Soru 1 ve Soru 2'nin sonuçlarını yorumlarken bu neden önemli olabilir?-->
-**Yorum:**@fig-irk-sigara'de görüldüğü üzere sigara içme oranları beyaz ve siyah annelerde yakın ama diğer ırklardaki annelerde belirgin şekilde azdır. 2. sorumuz için alt test gerekebilir.
+@fig-irk-sigara'de görüldüğü üzere sigara içme oranları beyaz ve siyah annelerde yakın ama diğer ırklardaki annelerde belirgin şekilde azdır. 2. sorumuz için alt test gerekebilir.
 
 ```{r}
 #| label: fig-risk-keman
@@ -466,12 +463,11 @@ veri |>
          yaxis = list(title = "Doğum ağırlığı (gram)"))
 ```
 
-**Yorum:** @fig-risk-keman'daki etkileşim grafiği üzerinde de gördüğünüz üzere ortalama bebek ağırlığı risk etmeni sayısı arttıkça azalmaktadır. Bu azalma miktarının anlamlılık ve büyüklü test edilmelidir.
+@fig-risk-keman'daki etkileşim grafiği üzerinde de görüldüğü üzere ortalama bebek ağırlığı risk etmeni sayısı arttıkça azalmaktadır. Bu azalma miktarının anlamlılık ve büyüklüğü test edilmelidir.
+/
+Anne ağırlığı için ölçü birimi olarak ortanca, bebek ağırlığı için ortalama seçildi. Grafikler sonucunda genel kanıya varılmıştır. Ancak istatistiksel olarak anlamlılığı için test edilmesi gerekir. 
 
 # Betimsel İstatistikler
-
-<!-- Sayısal değişkenler tablosu; gruplara göre özet tablo (knitr::kable, başlıklı);
-     frekans/yüzde tabloları; aykırı değerler; ortalama mı ortanca mı? -->
 
 ## Sayısal değişkenler
 
@@ -524,7 +520,6 @@ knitr::kable(betim_sayisal, digits = 2,
              format.args = list(decimal.mark = ","))
 ```
 
-
 ## Sigara durumuna göre doğum ağırlığı
 
 ```{r}
@@ -548,6 +543,8 @@ betim_sigara <- veri |>
 knitr::kable(betim_sigara, digits = 1,
              format.args = list(decimal.mark = ","))
 ```
+
+Sigara içen annelerin bebeklerinin ağırlık ortalaması içmeyenlerden daha azdır. 1. Sorumuz için önemli bir bulgu olabilir. 
 
 ## Kategorik değişkenlerin frekansları
 
@@ -603,6 +600,9 @@ betim_bwt_aday <- veri$bwt[aykiri_bul(veri$bwt)]
 knitr::kable(betim_tukey, digits = 2,
              format.args = list(decimal.mark = ","))
 ```
+
+@fig-tbl-betim-tukey'da aykırı değer adaylarımız tespit edilmiştir. Veriden aykırı değer çıkarılmayacak, yalnızca regresyonda test edilecektir.
+
 # Dağılım, Güven Aralığı ve Bootstrap
 
 ```{r}
@@ -633,6 +633,8 @@ ggplot(data.frame(bwt = bwt6), aes(x = bwt)) +
   ) +
   theme_minimal(base_size = 12)
 ```
+
+
 
 ```{r}
 #| label: fig-bwt-normal-qq
@@ -790,7 +792,7 @@ ggplot(veri, aes(x = smoke, y = bwt, color = smoke)) +
   theme(legend.position = "none")
 ```
 
-Siraga içen ve içmeyen annelerin bebeklerinin doğum ağırlığı için grafikte güven aralıklarının birbirini içermedikleri görünmektedir. Sigara içmeyen annelerin bebeklerinin ağırlıkları daha geniş bir dağılım gösterirken, içen annelerin bebeklerinin dağılımı daha dardır.
+Sigara içen ve içmeyen annelerin bebeklerinin doğum ağırlığı için grafikte güven aralıklarının birbirini içermedikleri görünmektedir. Sigara içmeyen annelerin bebeklerinin ağırlıkları daha geniş bir dağılım gösterirken, içen annelerin bebeklerinin dağılımı daha dardır.
 
 **Varsayımların denetlenmesi**
 
@@ -836,7 +838,7 @@ data.frame(
   knitr::kable(col.names = c("Kontrol", "İstatistik", "p"))
 ```
 
-Sigara içen ve içmeyen annelerin bebek ağırlıkları için yapılan Shapiro-Wilk normallik testlerinde p değeri 0.05'ten büyüktür. Bu sebeple normallik için yokluk hipotezi reddedilemez. Gözlemlerin normal dağıldığı söylenebilir. Varyansların oranı için F değeri `r sprintf("%.2f", varyans_sigara$statistic)`'dir ve p değeri (p = `r format.pval(varyans_sigara$p.value, digits = 3, eps = 0.001)`) 0.05'ten büyük olduğundan varyansların eşitliği için yokluk hipotezi reddedilemez. Varyansların eşit olduğu yüzde 95 güven düzeyinde söylenebilir.
+Sigara içen ve içmeyen annelerin bebek ağırlıkları için yapılan Shapiro-Wilk normallik testlerinde p değeri 0.05'ten büyüktür. Bu sebeple normallik için yokluk hipotezi reddedilemez. Gözlemlerin normal dağıldığı söylenebilir. Varyansların oranı için F değeri `r sprintf("%.2f", varyans_sigara$statistic)`'dir ve p değeri (p = `r format.pval(varyans_sigara$p.value, digits = 3, eps = 0.001)`) 0.05'ten büyük olduğundan varyansların eşitliği için yokluk hipotezi reddedilemez. Varyansların eşit olduğu %95 güven düzeyinde söylenebilir.
 
 **Testler**
 
@@ -874,17 +876,7 @@ data.frame(
                              "%95 GA (g)", "Etki büyüklüğü"))
 ```
 
-
-<!-- Kullanılacak sayı parçaları (cümleye yerleştirince bu yorumu silin):
-İçmeyen grubun ortalaması: `r ortalama_agirlik(sigara_icmeyen)` g
-İçen grubun ortalaması:    `r ortalama_agirlik(sigara_icen)` g
-(Welch *t*(`r round(welch_sigara$parameter, 1)`) = `r round(welch_sigara$statistic, 2)`,
-*p* `r p_degeri(welch_sigara$p.value)`, fark için %95 GA:
-[`r round(welch_sigara$conf.int[1])`, `r round(welch_sigara$conf.int[2])`] g,
-Cohen'in *d*'si = `r round(cohen_d_sigara, 2)`)
-Mann–Whitney: *W* = `r round(mann_whitney_sigara$statistic)`, *p* `r p_degeri(mann_whitney_sigara$p.value)`
--->
-
+$H_0$ hipotezimiz testlerin güven aralıkları 0'ı içermemesi ve p değerinin 0.05'ten düşük olmasından dolayı reddedilir. Sigara içilip içilmemesine göre ortalama bebek ağırlığı değiştiği tespit edilmiştir. Etki büyüklüğü *d*=`r round(cohen_d_sigara, 2)` olarak bulunduğu için etkinin orta seviye büyüklüğe yakın olduğu gözlemlenmektedir. İki testimizin de p değerlerinin eşit olması n sayımızın büyük olmasından kaynaklanıyor olabilir.
 
 ## Kategorik Değişkenler Arasındaki İlişki
 
@@ -966,38 +958,6 @@ data.frame(
 
 Ki kare testi sonucu çıkan p değeri 0.05'ten küçük olduğundan $H_0$ reddedilir. Sigara kullanımı ile düşük doğum ağırlığı arasında ilişki olduğu söylenebilir. Fark anlamlıdır. 
 
-```{r}
-#| label: fig-sigara-low
-#| fig-cap: "Sigara kullanımına göre doğum ağırlığı kategorilerinin grup içi yüzdeleri"
-ggplot(veri, aes(x = smoke, fill = low)) +
-  geom_bar(position = "fill", width = 0.6) +
-  scale_y_continuous(labels = function(x) paste0("%", round(x * 100))) +
-  scale_fill_manual(
-    values = c("2500 g ve üzeri" = "steelblue", "2500 g altı" = "salmon")
-  ) +
-  labs(
-    title = "Sigara kullanımına göre doğum ağırlığı kategorileri",
-    x = "Gebelikte sigara kullanımı",
-    y = "Grup içindeki yüzde (%)",
-    fill = "Doğum ağırlığı"
-  ) +
-  theme_minimal()
-```
-
-<<<<<<< HEAD
-**Yorum:** Testlerimiz sonucunda ve @fig-sigara-low'deki grafikte görüldüğü üzere sigara kullanımının bebeklerin doğum ağırlığında (satır içi kodla ne kadar etkisi var)  miktar bir etken olduğu %95(bunu da satırr içi kod yapabilriz) anlamlılık düzeyinde söylenebilir.
-
-=======
->>>>>>> 4e4b198e0f38952a40aba0ccf618ea59bd69e539
-<!-- Kullanılacak sayı parçaları (cümleye yerleştirince bu yorumu silin):
-İçmeyenlerde düşük ağırlık: %`r round(sigara_low_yuzde["İçmiyor", "2500 g altı"], 1)`
-İçenlerde düşük ağırlık:    %`r round(sigara_low_yuzde["İçiyor", "2500 g altı"], 1)`
-($\chi^2$(`r ki_kare_sigara$parameter`) = `r round(ki_kare_sigara$statistic, 2)`,
-*p* `r p_degeri(ki_kare_sigara$p.value)`, oran farkı için %95 GA:
-[`r round(100 * oran_farki$conf.int[1], 1)`, `r round(100 * oran_farki$conf.int[2], 1)`] yüzde puan,
-Cramér'in *V*'si = `r round(cramer_v_sigara, 2)`)
--->
-
 # Üç ya da Daha Fazla Grubun Karşılaştırılması
 
 **Soru 2:** Bebeklerin doğum ağırlıkları, annelerin ırklarına göre farklılık gösteriyor mu?
@@ -1032,12 +992,7 @@ knitr::kable(
 )
 ```
 
-<<<<<<< HEAD
-[YORUM: @tbl-irk-ozet hakkında 1–2 cümle.]
-**Yorum:** @tbl-irk-ozet'de gözüktüğü üzere ortalama ve ortancalarını incelediğimiz zaman siyah ve diğer grubu ortak özellikte, beyaz ırk grubu ise farklılık göstermekte. Ayriyeten de siyahın güven aralığının fazla olmasından dolayı kendi içinde dağılımının geniş olduğu ve ya aykırı değer içerdiği söylenebilir.
-=======
-Ortalamalara bakıldığında siyah ve diğer grubunun beyazlardan daha düşük bebek ağırlığı değerine sahip olduğu görünüyor.
->>>>>>> 4e4b198e0f38952a40aba0ccf618ea59bd69e539
+@tbl-irk-ozet'de gözüktüğü üzere ortalama ve ortancalarını incelediğimiz zaman siyah ve diğer grubu ortak özellikte, beyaz ırk grubu ise farklılık göstermekte. Ayriyeten de siyahın güven aralığının fazla olmasından dolayı kendi içinde dağılımının geniş olduğu ve ya aykırı değer içerdiği söylenebilir.
 
 ```{r}
 #| label: fig-irk-ga
@@ -1055,12 +1010,8 @@ ggplot(ozet_irk, aes(x = race, y = ortalama)) +
   theme_minimal()
 ```
 
-<<<<<<< HEAD
-[YORUM: @fig-irk-ga. Güven aralıkları örtüşüyor mu? Hangi grup diğerlerinden ayrışıyor gibi görünüyor?]
-**Yorum:**@fig-irk-ga'deki grafikte gözüktüğü üzere siyah ve diğer gruplarının güven aralıkları örtüşüyor ve beyaz ırk grubu bu ikisinden ayrışıyor. Beyaz ırk grubunun diğer 2 gruptan ayrıştığı gözlemlenebilir anlamlılığı aşağıdaki testlerde test edilmiştir.
-=======
-Beyaz grubunun güven aralığı sınırdan diğer grupların güven aralığına giriyor.
->>>>>>> 4e4b198e0f38952a40aba0ccf618ea59bd69e539
+@fig-irk-ga Güven aralıkları örtüşüyor mu? Hangi grup diğerlerinden ayrışıyor gibi görünüyor?]
+@fig-irk-ga'deki grafikte gözüktüğü üzere siyah ve diğer gruplarının güven aralıkları örtüşüyor ve beyaz ırk grubu bu ikisinden ayrışıyor. Beyaz ırk grubunun diğer 2 gruptan ayrıştığı gözlemlenebilir anlamlılığı aşağıdaki testlerde test edilmiştir.
 
 **Tek yönlü ANOVA**
 
@@ -1117,7 +1068,7 @@ data.frame(
   knitr::kable(col.names = c("Kontrol", "İstatistik", "p"))
 ```
 
-[YORUM: @fig-anova-artik ve @tbl-anova-varsayim birlikte: artıklar normal mi, varyanslar homojen mi? Klasik ANOVA mı Welch ANOVA mı daha güvenilir?]
+İki testin de p değeri 0.05'ten büyük olduğundan ırkların normal dağıldığı gözlenmenmiştir. Ortanca verimizde daha iyi bir tahmin edici olduğu için Levene (ortanca merkezli) testi p değeri daha yüksek çıkmıştır.
 
 **Welch ANOVA ve Kruskal–Wallis testi**
 
@@ -1141,15 +1092,9 @@ data.frame(
   knitr::kable(col.names = c("Test", "İstatistik", "sd", "p"))
 ```
 
-[YORUM: Üç test aynı sonuca varıyor mu? Varmıyorsa hangisine neden güveniyorsunuz?]
+Üçünün de p değeri 0.05'ten küçük olduğu için $H_0$ reddedilir. Irklardan en az biri diğerlerinden farklıdır. Gruplar eşit dağılmadığı için Welch ANOVA daha iyi bir tercih olabilir.
 
 **Çoklu karşılaştırmalar (post-hoc)**
-
-<!-- Varyanslar homojense Tukey HSD'yi, değilse Games–Howell'i raporlayın;
-     diğerini silebilirsiniz. ANOVA anlamlı değilse post-hoc gerekmez:
-     bu parçaları silip bunu bir cümleyle belirtin. -->
-
-
 
 ```{r}
 #| label: tbl-tukey-irk
@@ -1177,7 +1122,7 @@ knitr::kable(
 )
 ```
 
-Tek yönlü ANOVA sonucunda gruplar arası fark bulunduğundan, Levene varyans homojenliği ????? Games-Howell ikili karşılaştırma testi uygulanmıştır. Test sonucu olarak beyazların bebek doğum ağırlıklarının diğer gruplardan farklı olduğu ve siyahlar-diğer ırk arasında doğum ağırlığı bakımından farkının olmadığı gözlenmiştir.
+Tek yönlü ANOVA sonucunda gruplar arası fark bulunduğundan, Levene varyans homojenliği testi uygulanmıştır. Test sonucu olarak beyazların bebek doğum ağırlıklarının diğer gruplardan farklı olduğu ve siyahlar-diğer ırk arasında doğum ağırlığı bakımından farkın olmadığı gözlenmiştir.
 
 ```{r}
 #| label: tbl-dunn
@@ -1188,18 +1133,8 @@ rstatix::dunn_test(veri, bwt ~ race, p.adjust.method = "holm") |>
                col.names = c("Grup 1", "Grup 2", "z", "p", "Düzeltilmiş p"))
 ```
 
-[YORUM: Dunn testi parametrik post-hoc sonuçlarıyla aynı çiftleri mi işaret ediyor?]
+Dunn testi parametrik post-hoc sonuçlarıyla aynı çifleri işaret ediyor. Beyaz ırk grubunun siyah ve diğer ırk gruplarından farklı olduğu gözlemleniyor.
 
-[YORUM: Raporlama cümlesi. Sayılar için aşağıdaki parçaları kullanın.]
-
-<!-- Kullanılacak sayı parçaları (cümleye yerleştirince bu yorumu silin):
-Klasik ANOVA: *F*(`r anova_irk$Df[1]`, `r anova_irk$Df[2]`) = `r round(anova_irk$"F value"[1], 2)`,
-*p* `r p_degeri(anova_irk$"Pr(>F)"[1])`, $\eta^2$ = `r round(eta_kare_irk, 3)`
-Welch ANOVA: *F*(`r round(welch_irk$parameter[1])`, `r round(welch_irk$parameter[2], 1)`) =
-`r round(welch_irk$statistic, 2)`, *p* `r p_degeri(welch_irk$p.value)`
-Kruskal–Wallis: *H*(`r kruskal_irk$parameter`) = `r round(kruskal_irk$statistic, 2)`,
-*p* `r p_degeri(kruskal_irk$p.value)`
--->
 <!-- ANOVA tablosu + eta kare; artık grafikleri, Shapiro–Wilk, Levene;
      gerekirse Welch ANOVA; post-hoc (Tukey / Games–Howell);
      Kruskal–Wallis (+ Dunn); ortalama ve %95 GA grafiği. -->
@@ -1212,7 +1147,7 @@ Kruskal–Wallis: *H*(`r kruskal_irk$parameter`) = `r round(kruskal_irk$statisti
 
 ## Anne ağırlığı ile doğum ağırlığı arasındaki ilişki
 
-**Araştırma sorusu.** Annenin son adet dönemindeki ağırlığı ile bebeğin doğum ağırlığı arasında nasıl bir ilişki vardır? 
+**Soru 3** Annenin son adet dönemindeki ağırlığı ile bebeğin doğum ağırlığı arasında nasıl bir ilişki vardır? 
 
 ```{r}
 #| label: fig-reg-dogrusal
@@ -1230,7 +1165,7 @@ ggplot(veri, aes(x = lwt_kg, y = bwt)) +
   theme_minimal(base_size = 12)
 ```
 
-
+@fig-reg-dogrusal anne ağırlığı ile bebek ağırlığı arasında doğrusal bir ilişki gözlense de verilerin çoğu grafiğin sol kısmında kaldığı ve kilolu anne sayısının az olmasından dolayı doğrusal regresyon en iyi tahmin edici olmayabilir.
 
 ```{r}
 #| label: tbl-reg-korelasyon
@@ -1270,6 +1205,7 @@ knitr::kable(
 )
 ```
 
+@tbl-reg-korelasyon Pearson ve Spearman aynı yönde ama düşük bir ilişki olduğunu gösteriyor. Spearman katsayısının mutlak değerinin büyük olmasından dolayı lojistik regresyon (derste de yaptığımız gibi) denenebilir, raporumuzun kapsamı dışında olduğu için yapmamayı tercih ettik. 
 
 ## Basit doğrusal regresyon modeli
 
@@ -1356,6 +1292,8 @@ sag_hist <- ggplot(veri, aes(y = bwt)) +
   theme(legend.position = "bottom")
 ```
 
+@fig-dn-regresyon Doğrusal regresyon ile nokta tahminimiz (Tek doğum için %95 kestirim bandı.) Çok geniş olduğundan dolayı verimizde regresyon modeli olarak doğrusal regresyonla iyi bir tahmin elde edilemez.
+
 ```{r}
 #| label: tbl-reg-katsayi
 #| tbl-cap: "Basit doğrusal regresyon katsayıları ve %95 güven aralıkları"
@@ -1384,6 +1322,10 @@ knitr::kable(
   format.args = list(decimal.mark = ",")
 )
 ```
+
+@tbl-reg-katsayi Anne ağırlığı 0 olamayacağından dolayı sabit terimi yorumlamaya ihtiyac duymadık. Annenin kilosundaki her 1 kilogramlık değişim, bebeğin doğum ağırlığında `r round(reg_katsayilar[2, "Estimate"], 2)` gr değişime tekabül etmektedir. 
+
+
 ```{r}
 #| label: tbl-reg-uyum
 #| tbl-cap: "Basit doğrusal regresyon modelinin R² değeri"
@@ -1399,6 +1341,8 @@ knitr::kable(
   format.args = list(decimal.mark = ",")
 )
 ```
+
+@tbl-reg-uyum Anne kilosu bebek ağırlığı üzerinde %`r round(100 * reg_ozet$r.squared, 2)` açıklayıcılık etkisine sahiptir. 
 
 ```{r}
 #| label: fig-dn-tani-standart
@@ -1478,6 +1422,9 @@ knitr::kable(
   format.args = list(decimal.mark = ",")
 )
 ```
+
+
+
 ```{r}
 #| label: tbl-reg-duyarlilik
 #| tbl-cap: "Ana model ve Cook eşiğini aşan gözlemler çıkarıldığında elde edilen eğim"
@@ -1504,6 +1451,9 @@ knitr::kable(
   format.args = list(decimal.mark = ",")
 )
 ```
+
+
+
 ```{r}
 #| label: fig-dn-60kg
 #| fig-cap: "60 kg anne ağırlığı için %95 güven ve kestirim aralıkları"
